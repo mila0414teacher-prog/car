@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>超數賽車手</title>
+<meta name="claude:search" content="一個直式公路賽車小遊戲，車子自動前進，玩家左右移動去吃星星、閃避炸彈，有三顆愛心生命值。每十秒跳出一題國小六年級數學選擇題，涵蓋圓周長、扇形、圓面積、速率、放大縮圖與比例尺，答對可得星星和隨機道具，答錯會顯示詳解並讓車速加快十秒。需註冊帳號並登入，並有前十名排行榜。拿到五十顆星星後進入下雪的冬季關卡，炸彈會左右滾動。可用鍵盤、觸控拖曳或螢幕按鈕操作，適用手機、平板與電腦。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--grass:#2f8f3a;--road:#33363d;--ink:#fff;--star:#ffcc00;--red:#e8322b;--panel:light-dark(#ffffff,#1b1d22);--pink:light-dark(#1b1d22,#f2f2f2);--muted:light-dark(#5b6170,#a9afbb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a5e24;font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--star);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:rgba(10,12,16,.72);border-radius:999px;padding:6px 14px;font-weight:900;font-size:clamp(17px,3.4vw,24px);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#hearts{color:#ff4d6d;letter-spacing:2px}
+#hearts .off{color:rgba(255,255,255,.22)}
+.mid{flex:1;max-width:280px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.qbar{width:100%;height:10px;background:rgba(10,12,16,.6);border-radius:9px;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcc00,#ff8a00);border-radius:9px}
+.qlab{font-size:13px;font-weight:700;background:rgba(10,12,16,.6);padding:1px 10px;border-radius:9px}
+#chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chip{font-size:13px;font-weight:700;padding:2px 10px;border-radius:9px;color:#111}
+#pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(10,12,16,.72);color:#fff;font-weight:900;font-size:18px}
+.ctl{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);color:#fff;font-size:34px;display:none;align-items:center;justify-content:center;touch-action:none}
+.ctl.on{background:rgba(255,204,0,.55)}
+#lBtn{left:16px}#rBtn{right:16px}
+.gas{width:70px;height:70px;display:flex;flex-direction:column;line-height:1;font-size:24px;background:rgba(40,140,230,.6);border-color:rgba(255,255,255,.75)}
+#jL{left:23px}#jR{right:23px}
+@media (pointer:coarse){.gas{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 96px)}}
+.gas small{font-size:13px;font-weight:900;margin-top:2px}
+.gas.on{background:rgba(90,190,255,.9)}
+.gas.cd{opacity:.5}
+@media (pointer:coarse){.ctl{display:flex}}
+</style>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="pill" id="hearts" aria-label="生命值"></div>
+    <div class="mid">
+      <div class="qbar"><i id="qfill"></i></div>
+      <div class="qlab" id="qlab">下一題 10 秒</div>
+      <div id="chips"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="pill"><span style="color:var(--star)">★</span><span id="stars">0</span></div>
+      <button id="pauseBtn" aria-label="暫停">II</button>
+    </div>
+  </div>
+  <button class="ctl" id="lBtn" aria-label="向左">◀</button>
+  <button class="ctl" id="rBtn" aria-label="向右">▶</button>
+  <button class="ctl gas" id="jL" aria-label="跳躍">▲<small>跳躍</small></button>
+  <button class="ctl gas" id="jR" aria-label="跳躍">▲<small>跳躍</small></button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,14,.62);backdrop-filter:blur(3px);z-index:5}
+.ov.show{display:flex}
+.card{background:var(--panel);color:var(--pink);border-radius:22px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(18px,4vw,30px);box-shadow:0 20px 60px rgba(0,0,0,.45);border-top:8px solid var(--star)}
+.card h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900}
+.card h2{font-size:clamp(22px,4.6vw,28px);line-height:1.2;margin:0 0 10px;font-weight:900}
+.card p{margin:6px 0;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.rules div{background:light-dark(#f3f4f7,#262930);border-radius:12px;padding:8px 10px;font-size:14px;color:var(--pink)}
+.rules b{display:block;font-size:16px}
+.units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.units label{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;border-radius:12px;border:2px solid light-dark(#dde0e6,#3a3e47);font-weight:700;font-size:15px;cursor:pointer}
+.units input{width:20px;height:20px;accent-color:#e8322b;flex:none}
+.big{width:100%;min-height:54px;border-radius:14px;background:var(--red);color:#fff;font-size:20px;font-weight:900;box-shadow:0 5px 0 #a51f19}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a51f19}
+.tag{display:inline-block;background:var(--star);color:#111;font-weight:900;font-size:14px;padding:2px 12px;border-radius:999px;margin-bottom:10px}
+.qtext{font-size:clamp(19px,4.2vw,24px);font-weight:700;line-height:1.45;margin:4px 0 16px;color:var(--pink)}
+.opts{display:grid;gap:10px}
+.opt{text-align:start;min-height:58px;padding:10px 16px;border-radius:14px;background:light-dark(#f3f4f7,#262930);color:var(--pink);font-size:clamp(18px,4vw,22px);font-weight:700;border:3px solid transparent;display:flex;gap:12px;align-items:center}
+.opt>span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--pink);color:var(--panel);display:grid;place-items:center;font-size:16px}
+.opt:hover{border-color:var(--star)}
+.opt.ok{background:#1f9d55;color:#fff;border-color:#1f9d55}
+.opt.bad{background:#d63a32;color:#fff;border-color:#d63a32}
+.fb{margin:14px 0 12px;padding:12px 14px;border-radius:14px;font-weight:700;display:none}
+.fb.show{display:block}
+.fb.good{background:light-dark(#e6f7ee,#173a27);color:light-dark(#11663a,#8de0b0)}
+.fb.no{background:light-dark(#fdecea,#41201e);color:light-dark(#a3231c,#ffaaa3)}
+.fb small{display:block;font-weight:500;margin-top:4px;color:var(--muted)}
+.detail{margin-top:10px;padding-top:10px;border-top:1px dashed currentColor;display:grid;gap:6px;color:var(--pink)}
+.detail .dt{font-weight:900}
+.detail div div,.detail>div:not(.dt){display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;font-weight:500}
+.detail span{color:var(--muted);font-size:14px}
+.detail p{margin:0;color:var(--pink);overflow-wrap:anywhere}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;font-size:.82em;margin:0 .15em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em .05em}
+.fr>span:last-child{padding-top:.05em}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{background:light-dark(#f3f4f7,#262930);border-radius:14px;padding:10px;text-align:center;color:var(--muted);font-size:13px}
+.stats b{display:block;font-size:30px;line-height:1.1;color:var(--pink);font-weight:900}
+.keys{font-size:13px}
+</style>
+
+<style>
+.field{display:grid;gap:4px;margin:10px 0}
+.field span{font-weight:700;font-size:15px;color:var(--pink)}
+.field input,.field select{font:inherit;font-size:18px;min-height:50px;padding:8px 14px;border-radius:12px;border:2px solid light-dark(#dde0e6,#3a3e47);background:light-dark(#fff,#262930);color:var(--pink)}
+.field input:focus,.field select:focus{outline:3px solid var(--star);outline-offset:1px}
+.err{color:#d63a32;font-weight:700;min-height:1.5em;margin:4px 0 8px}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.who b{font-size:18px;color:var(--pink)}
+.sec{min-height:44px;padding:8px 16px;border-radius:12px;background:light-dark(#eceef2,#2c2f37);color:var(--pink);font-weight:700}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.lb{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:6px}
+.lb li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:light-dark(#f3f4f7,#262930);color:var(--pink);font-weight:700;font-size:18px}
+.lb li.me{outline:3px solid var(--star)}
+.lb .rk{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:light-dark(#dde0e6,#3a3e47);font-weight:900}
+.lb li:nth-child(1) .rk{background:#ffcc00;color:#111}.lb li:nth-child(2) .rk{background:#c9ced8;color:#111}.lb li:nth-child(3) .rk{background:#e0a070;color:#111}
+.lb li.empty{opacity:.55}.lb li{min-height:52px}
+.lb .sc{color:#d9a400;font-size:22px;font-weight:900}
+.note{font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:light-dark(#eceef2,#2c2f37);padding:5px;border-radius:14px;margin:12px 0 6px}
+.tab{min-height:44px;border-radius:10px;background:transparent;color:var(--muted);font-weight:900;font-size:16px}
+.tab.on{background:var(--panel);color:var(--pink);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+</style>
+<div class="ov show" id="loginOv">
+  <div class="card">
+    <div class="tag">六年級數學</div>
+    <h1>超數賽車手</h1>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" id="tabIn" role="tab">登入</button><button type="button" class="tab" id="tabUp" role="tab">註冊新帳號</button></div>
+    <form id="loginForm" autocomplete="off">
+      <p>輸入帳號和密碼登入後開始遊玩。</p>
+      <label class="field"><span>帳號</span><input id="inAcct" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label>
+      <label class="field"><span>密碼</span><input id="inPwd" type="password" autocomplete="off" maxlength="30"></label>
+      <div class="err" id="inErr" role="alert"></div>
+      <button class="big" type="submit" id="inBtn">登入</button>
+    </form>
+    <form id="regForm" autocomplete="off" hidden>
+      <p>第一次玩請先註冊。帳號用英文字母或數字，3 到 20 個字。</p>
+      <div class="two">
+        <label class="field"><span>班級</span><input id="upCls" placeholder="例如 六年三班" maxlength="10"></label>
+        <label class="field"><span>姓名</span><input id="upName" maxlength="12"></label>
+      </div>
+      <label class="field"><span>帳號</span><input id="upAcct" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label>
+      <div class="two">
+        <label class="field"><span>密碼（至少 4 個字）</span><input id="upPwd" type="password" autocomplete="off" maxlength="30"></label>
+        <label class="field"><span>再輸入一次密碼</span><input id="upPwd2" type="password" autocomplete="off" maxlength="30"></label>
+      </div>
+      <div class="err" id="upErr" role="alert"></div>
+      <button class="big" type="submit" id="upBtn">註冊並開始</button>
+    </form>
+  </div>
+</div>
+
+<div class="ov" id="lbOv" style="z-index:8">
+  <div class="card">
+    <div class="tag">排行榜</div>
+    <h2>前十名</h2>
+    <p class="note" id="lbNote">每位同學只列出自己的最高分。</p>
+    <ol class="lb" id="lbList"></ol>
+    <button class="big" id="lbClose">關閉</button>
+  </div>
+</div>
+
+<div class="ov" id="startOv">
+  <div class="card">
+    <div class="who"><b id="whoName"></b><button class="sec" id="logoutBtn">登出</button></div>
+    <div class="tag">六年級數學</div>
+    <h1>超數賽車手</h1>
+    <p>車子會自動往前開，左右移動去吃星星、避開炸彈。每 10 秒會跳出一題，答對有獎勵！</p>
+    <div class="rules">
+      <div><b style="color:#d9a400">★ 星星</b>碰到加 1 顆</div>
+      <div><b style="color:#d63a32">● 炸彈</b>碰到愛心減 1</div>
+      <div><b style="color:#e8325e">♥ × 3</b>用完遊戲結束，約 30 秒會出現愛心可補充</div>
+      <div><b>答對題目</b>星星 +1、隨機道具</div>
+    </div>
+    <p style="margin-top:-4px">拿到 50 顆星星會進入第二關「冬季賽道」：炸彈左右滾、還會下大雪！長按左右鍵時車子也會加速往前衝，按跳躍鍵可以跳過炸彈。答錯會看到詳解，但繼續比賽後車速會加快 10 秒，要小心操控！</p>
+    <p style="font-weight:700;color:var(--pink)">選擇出題單元</p>
+    <div class="units" id="units">
+      <label><input type="checkbox" id="u0" value="0" checked>圓周長與扇形周長</label>
+      <label><input type="checkbox" id="u1" value="1" checked>圓面積與扇形面積</label>
+      <label><input type="checkbox" id="u2" value="2" checked>認識速率</label>
+      <label><input type="checkbox" id="u3" value="3" checked>放大圖、縮圖與比例尺</label>
+    </div>
+    <button class="big" id="startBtn">開始比賽</button>
+    <div class="row2"><button class="sec" id="lbBtn">排行榜</button><div class="sec" id="myBest" style="display:grid;place-items:center">我的最高分：-</div></div>
+    <p class="keys">電腦：← → 或 A D 移動（按越久移動越快），↑ 或 W 跳躍閃過炸彈，空白鍵暫停，答題可按 1、2。手機平板：按住左右按鈕（按越久越快）或在畫面上拖曳，按左右鍵上方的「跳躍」可以跳過炸彈。</p>
+  </div>
+</div>
+
+<div class="ov" id="qOv">
+  <div class="card" role="dialog" aria-labelledby="qText">
+    <div class="tag" id="qCat"></div>
+    <div class="qtext" id="qText"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="qFb"></div>
+    <button class="big" id="qGo" style="display:none">繼續比賽</button>
+  </div>
+</div>
+
+<div class="ov" id="pauseOv">
+  <div class="card" style="text-align:center">
+    <h2>暫停中</h2>
+    <p>休息一下，準備好再出發。</p>
+    <button class="big" id="resumeBtn" style="margin-top:10px">繼續</button>
+  </div>
+</div>
+
+<div class="ov" id="overOv">
+  <div class="card" style="text-align:center">
+    <div class="tag">遊戲結束</div>
+    <h1 id="overTitle">好棒的比賽！</h1>
+    <div class="stats">
+      <div><b id="oStars">0</b>獲得星星</div>
+      <div><b id="oQ">0/0</b>答對題數</div>
+      <div><b id="oBest">0</b>最佳紀錄</div>
+    </div>
+    <p class="note" id="saveMsg"></p>
+    <button class="big" id="againBtn">再玩一次</button>
+    <div class="row2"><button class="sec" id="lbBtn2">排行榜</button><button class="sec" id="menuBtn">回主畫面</button></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- 題庫產生器 ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const f=n=>String(+(+n).toFixed(2));
+const ANG=[30,45,60,72,90,120,135,150,180,270];
+const CATS=['圓周長與扇形周長','圓面積與扇形面積','認識速率','放大圖、縮圖與比例尺'];
+
+const GEN=[
+ [ // 0 圓周長
+  ()=>{const d=ri(3,30);return{q:`有一個直徑 ${d} 公分的圓，它的圓周長要如何計算？`,r:`${d}×3.14`,w:`${d}×2×3.14`,e:'圓周長 = 直徑 × 3.14'}},
+  ()=>{const r=ri(2,20);return{q:`有一個半徑 ${r} 公分的圓，它的圓周長要如何計算？`,r:`${r}×2×3.14`,w:`${r}×3.14`,e:'圓周長 = 半徑 × 2 × 3.14'}},
+  ()=>{const d=ri(2,40)*5,C=f(d*3.14);return{q:`有一個圓的圓周長是 ${C} 公分，如何計算出此圓的直徑？`,r:`${C}÷3.14`,w:`${C}×3.14`,e:'直徑 = 圓周長 ÷ 3.14'}},
+  ()=>{const d=ri(2,30)*2,C=f(d*3.14);return{q:`有一個圓的圓周長是 ${C} 公分，如何計算出此圓的半徑？`,r:`${C}÷3.14÷2`,w:`${C}÷3.14×2`,e:'半徑 = 圓周長 ÷ 3.14 ÷ 2'}},
+  ()=>{const d=ri(4,24),a=pick(ANG);return{q:`有一個直徑 ${d} 公分、圓心角 ${a} 度的扇形，它的弧長要如何計算？`,r:`${d}×3.14×${a}/360`,w:`${d}×2×3.14×${a}/360`,e:'弧長 = 直徑 × 3.14 × 圓心角/360'}},
+  ()=>{const r=ri(2,15),a=pick(ANG);return{q:`有一個半徑 ${r} 公分、圓心角 ${a} 度的扇形，它的周長要如何計算？`,r:`${r}×2×3.14×${a}/360+${r}×2`,w:pick([`${r}×2×3.14×${a}/360`,`${r}×3.14×${a}/360+${r}×2`]),e:'扇形周長 = 弧長 + 2 條半徑'}},
+  ()=>{const d=ri(2,12)*2,a=pick(ANG);return{q:`有一個直徑 ${d} 公分、圓心角 ${a} 度的扇形，它的周長要如何計算？`,r:`${d}×3.14×${a}/360+${d}`,w:`${d}×3.14×${a}/360`,e:'扇形周長 = 弧長 + 2 條半徑（2 條半徑 = 1 條直徑）'}},
+ ],
+ [ // 1 圓面積
+  ()=>{const r=ri(2,20);return{q:`有一個半徑 ${r} 公分的圓，它的面積要如何計算？`,r:`${r}×${r}×3.14`,w:`${r}×2×3.14`,e:'圓面積 = 半徑 × 半徑 × 3.14'}},
+  ()=>{const d=ri(2,15)*2,h=d/2;return{q:`有一個直徑 ${d} 公分的圓，它的面積要如何計算？`,r:`${h}×${h}×3.14`,w:`${d}×${d}×3.14`,e:'先把直徑除以 2 變成半徑，再算 半徑 × 半徑 × 3.14'}},
+  ()=>{const r=ri(2,15),a=pick(ANG);return{q:`有一個半徑 ${r} 公分、圓心角 ${a} 度的扇形，它的面積要如何計算？`,r:`${r}×${r}×3.14×${a}/360`,w:`${r}×2×3.14×${a}/360`,e:'扇形面積 = 半徑 × 半徑 × 3.14 × 圓心角/360'}},
+  ()=>{const d=ri(2,12)*2,h=d/2,a=pick(ANG);return{q:`有一個直徑 ${d} 公分、圓心角 ${a} 度的扇形，它的面積要如何計算？`,r:`${h}×${h}×3.14×${a}/360`,w:`${d}×${d}×3.14×${a}/360`,e:'直徑先除以 2 得到半徑，再乘圓心角/360'}},
+  ()=>{const r=ri(2,16);return{q:`有一個半徑 ${r} 公分的半圓，它的面積要如何計算？`,r:`${r}×${r}×3.14÷2`,w:`${r}×2×3.14÷2`,e:'半圓面積 = 圓面積 ÷ 2'}},
+  ()=>{const r=ri(2,12),A=f(r*r*3.14);return{q:`有一個圓的面積是 ${A} 平方公分，「半徑 × 半徑」要如何計算？`,r:`${A}÷3.14`,w:`${A}÷3.14÷2`,e:'圓面積 ÷ 3.14 = 半徑 × 半徑'}},
+ ],
+ [ // 2 速率
+  ()=>{const [n,u]=pick([['獵豹',ri(20,32)],['羚羊',ri(15,25)],['兔子',ri(10,18)],['駝鳥',ri(12,20)]]),t=ri(3,30)*2,d=u*t;return{q:`${n}跑 ${d} 公尺花了 ${t} 秒，${n}跑步的秒速如何計算？`,r:`${d}÷${t}`,w:`${d}×${t}`,e:'速率 = 距離 ÷ 時間'}},
+  ()=>{const v=pick(['機車','汽車','公車','火車']),s=ri(3,18)*5,t=pick([1.5,2,2.5,3,3.5,4,4.5]);return{q:`有一輛${v}以每小時 ${s} 公里的速度行駛，${v==='火車'?'開':'騎'}了 ${t} 小時，共行駛了幾公里？`.replace('汽車','汽車').replace(/(汽車|公車|火車)以(.*)騎/,'$1以$2開'),r:`${s}×${t}`,w:`${s}÷${t}`,e:'距離 = 速率 × 時間'}},
+  ()=>{const v=pick(['汽車','自行車','高鐵','貨車']),s=v==='高鐵'?ri(20,30)*10:v==='自行車'?ri(3,5)*5:ri(8,16)*5,t=ri(2,6),d=s*t;return{q:`一輛${v}時速 ${s} 公里，行駛 ${d} 公里需要幾小時？`,r:`${d}÷${s}`,w:`${d}×${s}`,e:'時間 = 距離 ÷ 速率'}},
+  ()=>{const x=ri(2,20)*6;return{q:`${x} 公尺/分 =（　）公尺/秒`,r:`${x}÷60`,w:`${x}×60`,e:'1 分 = 60 秒，每秒走的距離比每分鐘少，所以 ÷60'}},
+  ()=>{const x=ri(2,25);return{q:`${x} 公尺/秒 =（　）公尺/分`,r:`${x}×60`,w:`${x}÷60`,e:'1 分 = 60 秒，每分鐘走的距離是每秒的 60 倍'}},
+  ()=>{const x=ri(1,12)*6;return{q:`${x} 公里/時 =（　）公尺/分`,r:`${x}×1000÷60`,w:`${x}÷1000×60`,e:'公里換公尺 ×1000，小時換分鐘 ÷60'}},
+  ()=>{const x=ri(2,15)*60;return{q:`${x} 公尺/分 =（　）公尺/時`,r:`${x}×60`,w:`${x}÷60`,e:'1 小時 = 60 分，所以 ×60'}},
+ ],
+ [ // 3 比例尺
+  ()=>{const n=ri(2,5);return{q:`丙圖是甲圖的 ${n} 倍放大圖，丙圖的面積是甲圖的幾倍？`,r:`${n*n} 倍`,w:`${n} 倍`,e:`邊長放大 ${n} 倍，面積放大 ${n}×${n} 倍`}},
+  ()=>{const n=ri(2,6);return{q:`乙圖是甲圖的 ${n} 倍放大圖，乙圖的邊長是甲圖的幾倍？`,r:`${n} 倍`,w:`${n*n} 倍`,e:'放大圖的每條邊都放大相同倍數'}},
+  ()=>{const n=ri(2,5);return{q:`乙圖是甲圖的 1/${n} 縮圖，乙圖的面積是甲圖的幾分之幾？`,r:`1/${n*n}`,w:`1/${n}`,e:`邊長變成 1/${n}，面積變成 1/${n}×1/${n}`}},
+  ()=>{const S=[100,200,250,400,500,1000,2000,5000,10000,25000,50000];let a=pick(S),b=pick(S);while(a===b)b=pick(S);if(a>b)[a,b]=[b,a];return{q:'下列哪個比例尺顯示的範圍較大？',r:`1:${b}`,w:`1:${a}`,e:'比號後面的數字越大，代表縮得越小，同一張紙能畫的範圍越大'}},
+  ()=>{const S=[100,200,500,1000,2000,5000,10000,50000];let a=pick(S),b=pick(S);while(a===b)b=pick(S);if(a>b)[a,b]=[b,a];return{q:'下列哪個比例尺畫出來的地圖比較詳細？',r:`1:${a}`,w:`1:${b}`,e:'比號後面的數字越小，縮得越少，畫得越詳細'}},
+  ()=>{const k=pick([100,200,500,1000,2000,5000,10000,50000]),x=ri(2,12);return{q:`比例尺 1:${k} 的地圖上，圖上距離是 ${x} 公分，實際距離是幾公分？用比的算法：\n1:${k} = ${x}:（　）`,r:`${k}×${x}`,w:`${k}÷${x}`,e:`前項 1 變成 ${x}，是乘 ${x} 倍，後項 ${k} 也要乘 ${x} 倍：${k}×${x}`}},
+  ()=>{const k=pick([100,200,500,1000,2000,5000]),x=ri(2,12),y=x*k;return{q:`比例尺 1:${k}，實際距離 ${y} 公分，圖上距離是幾公分？用比的算法：\n1:${k} =（　）:${y}`,r:`${y}÷${k}`,w:`${y}×${k}`,e:`後項 ${k} 變成 ${y}，是乘 ${x} 倍，前項 1 也要乘 ${x} 倍，也就是 ${y}÷${k}`}},
+ ],
+];
+
+const GEN_HARD=[
+ [ // 0 圓周長進階
+  ()=>{const r=ri(2,15);return{q:`有一個半徑 ${r} 公分的半圓，它的周長要如何計算？`,r:`${r}×2×3.14÷2+${r}×2`,w:`${r}×2×3.14÷2`,e:'半圓周長 = 圓周長 ÷ 2 + 直徑（別忘了直的那條邊）'}},
+  ()=>{const r=ri(2,15);return{q:`有一個半徑 ${r} 公分的四分之一圓，它的周長要如何計算？`,r:`${r}×2×3.14÷4+${r}×2`,w:`${r}×2×3.14÷4+${r}`,e:'四分之一圓周長 = 圓周長 ÷ 4 + 2 條半徑'}},
+  ()=>{const d=ri(4,12)*5,n=ri(3,20);return{q:`腳踏車輪子的直徑是 ${d} 公分，輪子滾了 ${n} 圈，腳踏車前進了幾公分？`,r:`${d}×3.14×${n}`,w:`${d}×${n}`,e:'輪子滾一圈前進一個圓周長，所以 = 直徑 × 3.14 × 圈數'}},
+  ()=>{const d=ri(4,10)*10,n=ri(5,40),L=f(d*3.14*n);return{q:`輪子直徑 ${d} 公分，滾動後前進了 ${L} 公分，輪子滾了幾圈？`,r:`${L}÷(${d}×3.14)`,w:`${L}÷${d}×3.14`,e:'圈數 = 前進距離 ÷ 一圈的長度（圓周長）'}},
+  ()=>{const r=ri(3,12),a=pick([45,60,90,120]),L=f(r*2*3.14*a/360);return{q:`一個扇形的半徑 ${r} 公分，弧長 ${L} 公分，它的周長要如何計算？`,r:`${L}+${r}×2`,w:`${L}+${r}`,e:'扇形周長 = 弧長 + 2 條半徑'}},
+  ()=>{const a=ri(2,6),b=ri(2,6)+a;return{q:`大圓半徑 ${b} 公分、小圓半徑 ${a} 公分，大圓周長比小圓周長多多少公分？`,r:`(${b}-${a})×2×3.14`,w:`(${b}-${a})×3.14`,e:'兩個圓周長相減 = 半徑的差 × 2 × 3.14'}},
+ ],
+ [ // 1 圓面積進階
+  ()=>{const a=ri(2,8),R=a+ri(2,6);return{q:`一個圓環，外圓半徑 ${R} 公分、內圓半徑 ${a} 公分，圓環面積要如何計算？`,r:`${R}×${R}×3.14-${a}×${a}×3.14`,w:`(${R}-${a})×(${R}-${a})×3.14`,e:'圓環面積 = 大圓面積 - 小圓面積'}},
+  ()=>{const n=ri(2,5);return{q:`一個圓的半徑變成原來的 ${n} 倍，面積會變成原來的幾倍？`,r:`${n*n} 倍`,w:`${n} 倍`,e:`面積 = 半徑 × 半徑 × 3.14，半徑乘 ${n}，面積就乘 ${n}×${n}`}},
+  ()=>{const a=ri(2,10)*2;return{q:`在邊長 ${a} 公分的正方形裡畫一個最大的圓，圓面積要如何計算？`,r:`${a/2}×${a/2}×3.14`,w:`${a}×${a}×3.14`,e:'最大的圓直徑 = 正方形邊長，所以半徑是邊長 ÷ 2'}},
+  ()=>{const a=ri(2,12);return{q:`邊長 ${a} 公分的正方形，以一個頂點為圓心、邊長為半徑畫四分之一圓，剩下的面積要如何計算？`,r:`${a}×${a}-${a}×${a}×3.14÷4`,w:`${a}×${a}-${a}×2×3.14÷4`,e:'剩下面積 = 正方形面積 - 四分之一圓面積'}},
+  ()=>{const r=ri(2,10),A=f(r*r*3.14),a=pick([30,45,60,90,120,150]);return{q:`一個圓的面積是 ${A} 平方公分，從中切出圓心角 ${a} 度的扇形，扇形面積要如何計算？`,r:`${A}×${a}/360`,w:`${A}×360/${a}`,e:'扇形面積 = 圓面積 × 圓心角/360'}},
+  ()=>{const r=ri(2,8)*2;return{q:`一個直徑 ${r*2} 公分的半圓，它的面積要如何計算？`,r:`${r}×${r}×3.14÷2`,w:`${r*2}×${r*2}×3.14÷2`,e:'先用直徑 ÷ 2 求半徑，圓面積再 ÷ 2'}},
+ ],
+ [ // 2 速率進階
+  ()=>{const a=ri(5,9)*10;let b=ri(5,9)*10;if(b===a)b+=10;const t=ri(3,10),D=(a+b)*t;return{q:`甲、乙兩人相距 ${D} 公尺，同時相向而走，甲每分走 ${a} 公尺，乙每分走 ${b} 公尺，幾分後相遇？`,r:`${D}÷(${a}+${b})`,w:`${D}÷(${a}-${b})`.replace(/\(\d+-\d+\)/,m=>a>=b?m:`(${b}-${a})`),e:'相向而行：相遇時間 = 距離 ÷ 兩人速率的和'}},
+  ()=>{const b=ri(4,7)*10,a=b+ri(1,4)*10,t=ri(3,10),D=(a-b)*t;return{q:`哥哥在弟弟後面 ${D} 公尺，哥哥每分跑 ${a} 公尺，弟弟每分跑 ${b} 公尺，哥哥幾分後追上弟弟？`,r:`${D}÷(${a}-${b})`,w:`${D}÷(${a}+${b})`,e:'追趕：追上時間 = 相距距離 ÷ 兩人速率的差'}},
+  ()=>{const x=ri(2,30)*5;return{q:`${x} 公尺/秒 =（　）公里/時`,r:`${x}×3600÷1000`,w:`${x}×60÷1000`,e:'1 小時 = 3600 秒，再把公尺 ÷1000 換成公里'}},
+  ()=>{const v=ri(10,30),L=ri(10,30)*10,B=ri(20,80)*10;return{q:`一列火車長 ${L} 公尺，以秒速 ${v} 公尺通過一座長 ${B} 公尺的橋，從車頭上橋到車尾離橋要幾秒？`,r:`(${L}+${B})÷${v}`,w:`${B}÷${v}`,e:'火車完全通過橋，要走的距離 = 橋長 + 車長'}},
+  ()=>{const s=pick([[60,40],[30,20],[12,6],[60,30]]),D=pick([120,240,360]);return{q:`小明開車去 ${D} 公里外的地方，去程時速 ${s[0]} 公里，回程時速 ${s[1]} 公里，來回的平均時速如何計算？`,r:`${D}×2÷(${D}÷${s[0]}+${D}÷${s[1]})`,w:`(${s[0]}+${s[1]})÷2`,e:'平均速率 = 總距離 ÷ 總時間，不能直接把兩個速率平均'}},
+  ()=>{const v=ri(4,9)*12,t=pick([10,15,20,25,30,40,45,50]);return{q:`汽車時速 ${v} 公里，行駛 ${t} 分鐘，共行駛了幾公里？`,r:`${v}×${t}÷60`,w:`${v}×${t}`,e:'先把分鐘換成小時（÷60），再用 速率 × 時間'}},
+ ],
+ [ // 3 比例尺進階
+  ()=>{const k=pick([100,200,500,1000]),a=ri(2,20);return{q:`比例尺 1:${k} 的地圖上，一塊地的面積是 ${a} 平方公分，實際面積是幾平方公分？`,r:`${a}×${k}×${k}`,w:`${a}×${k}`,e:'長和寬都要放大，所以面積要乘兩次比例尺倍數'}},
+  ()=>{const m=pick([5,10,20,50,100,500]);return{q:`線段比例尺上，圖上 1 公分代表實際 ${m} 公尺，用數字比例尺表示是多少？`,r:`1:${m*100}`,w:`1:${m}`,e:`單位要一樣：${m} 公尺 = ${m*100} 公分`}},
+  ()=>{const n=ri(2,6);return{q:`乙圖的面積是甲圖的 ${n*n} 倍，且乙圖是甲圖的放大圖，乙圖的邊長是甲圖的幾倍？`,r:`${n} 倍`,w:`${n*n} 倍`,e:`面積是 ${n}×${n} 倍，邊長就是 ${n} 倍`}},
+  ()=>{const k=pick([10000,20000,50000,100000]),x=ri(2,12);return{q:`比例尺 1:${k} 的地圖上，圖上距離 ${x} 公分，實際距離是幾公里？`,r:`${x}×${k}÷100000`,w:`${x}×${k}÷1000`,e:'1 公里 = 100000 公分，所以公分換公里要 ÷100000'}},
+  ()=>{const k=pick([200,500,1000]),n=pick([2,4,5]);return{q:`把比例尺 1:${k} 的地圖放大 ${n} 倍，新地圖的比例尺是多少？`,r:`1:${k/n}`,w:`1:${k*n}`,e:'地圖放大，比號後面的數字會變小'}},
+  ()=>{const a=ri(2,8),b=ri(2,8),k=pick([100,200,500]);return{q:`比例尺 1:${k} 的平面圖上，長方形房間長 ${a} 公分、寬 ${b} 公分，實際面積要如何計算？（單位：平方公分）`,r:`${a}×${k}×${b}×${k}`,w:`${a}×${b}×${k}`,e:'先把長和寬都換成實際長度，再相乘'}},
+ ],
+];
+const recent=[];
+let qIdx=0;const bags={};
+function nextGen(c){
+  if(!bags[c]||!bags[c].length){bags[c]=GEN[c].map((_,i)=>i).sort(()=>Math.random()-.5)}
+  return GEN[c][bags[c].pop()];
+}
+function makeQ(units){
+  const c=units[qIdx%units.length];qIdx++;
+  const g=nextGen(c);let q=g();
+  for(let i=0;i<10&&recent.includes(q.q);i++)q=g();
+  recent.push(q.q);if(recent.length>8)recent.shift();
+  q.cat=`第${'一二三四'[c]}單元｜${CATS[c]}`;return q;
+}
+
+/* ---------- 遊戲 ---------- */
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+let W=0,H=0,dpr=1,roadW,roadX,cw,ch;
+const MAXH=5,QSEC=10;
+let S=null,best=0,units=[0,1,2,3],keys={l:false,r:false},touchX=null,last=0,mode='login',scroll=0;
+
+function resize(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  roadW=Math.min(W*.88,560);roadX=(W-roadW)/2;
+  cw=Math.max(36,Math.min(64,roadW*.13));ch=cw*1.8;
+  if(S){S.x=Math.max(roadX+cw/2+6,Math.min(roadX+roadW-cw/2-6,S.x))}
+}
+const carY=()=>H-ch-125;
+
+function newGame(){
+  S={x:W/2,hearts:3,stars:0,t:0,qt:0,speed:1,boost:0,lastWrong:false,spH:28,jump:0,jcd:0,hold:0,hdir:0,winter:false,wT:0,banner:0,snow:[],objs:[],parts:[],texts:[],spS:0,spB:0,inv:0,shield:0,rain:0,qa:0,qr:0,shake:0};
+  updHud();
+}
+
+/* 音效 */
+let ac=null;
+function beep(fr,du,type='sine',vol=.12){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+du);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+du)}catch(e){}
+}
+
+function updHud(){
+  let h='';const n=Math.max(3,S.hearts);
+  for(let i=0;i<n;i++)h+=i<S.hearts?'♥':'<span class="off">♥</span>';
+  $('hearts').innerHTML=h;$('stars').textContent=S.stars;
+}
+function updChips(){
+  let c='';
+  if(S.boost>0)c+=`<span class="chip" style="background:#ff6b5a;color:#fff">加速中 ${Math.ceil(S.boost)}s</span>`;
+  if(S.shield>0)c+=`<span class="chip" style="background:#7ee0ff">炸彈消失 ${Math.ceil(S.shield)}s</span>`;
+  if(S.rain>0)c+=`<span class="chip" style="background:#ffd84d">星星變多 ${Math.ceil(S.rain)}s</span>`;
+  $('chips').innerHTML=c;
+}
+
+function spawn(type){
+  const r=cw*.4,m=r+8;
+  const o={type,x:roadX+m+Math.random()*(roadW-2*m),y:-r*2,r,rot:Math.random()*6,vx:0,spin:0};
+  if(type==='bomb'&&S.winter)o.vx=(Math.random()<.5?-1:1)*roadW*(.1+Math.random()*.15);
+  S.objs.push(o);
+}
+function burst(x,y,col,n=14){
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*180;S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,col})}
+}
+function floatText(x,y,t,col){S.texts.push({x,y,t,col,l:1})}
+
+function update(dt){
+  S.t+=dt;S.qt+=dt;S.speed+=((S.winter?1.15:1)-S.speed)*Math.min(1,dt*.8);
+  if(S.boost>0)S.boost=Math.max(0,S.boost-dt);
+  if(S.jump>0){S.jump=Math.max(0,S.jump-dt);if(S.jump===0){S.jcd=.35;burst(S.x,carY()+ch,'#cfd6de',8)}}else if(S.jcd>0)S.jcd-=dt;
+  {const cd=S.jump>0||S.jcd>0;$('jL').classList.toggle('cd',cd);$('jR').classList.toggle('cd',cd)}
+  const fT=1+Math.max(S.hdir?Math.min(1,S.hold/.9)*.7:0);S.fwd=(S.fwd||1)+(fT-(S.fwd||1))*Math.min(1,dt*(fT>(S.fwd||1)?3:2));
+  const v=H*.42*S.speed*S.fwd*(S.boost>0?1.3:1);scroll+=v*dt;
+  // 移動
+  const mv=W>0?Math.max(260,roadW*1.15)*dt:0;
+  if(touchX!=null)S.x+=Math.max(-mv*1.6,Math.min(mv*1.6,touchX-S.x));
+  else{
+    const dir=(keys.r?1:0)-(keys.l?1:0);
+    if(dir!==S.hdir){S.hdir=dir;S.hold=0}
+    if(dir){S.hold+=dt;const acc=.45+Math.min(1,S.hold/.9)*1.75;S.x+=dir*mv*acc}
+  }
+  S.x=Math.max(roadX+cw/2+6,Math.min(roadX+roadW-cw/2-6,S.x));
+  // 道具計時
+  if(S.shield>0)S.shield=Math.max(0,S.shield-dt);
+  if(S.rain>0)S.rain=Math.max(0,S.rain-dt);
+  if(S.inv>0)S.inv-=dt;
+  if(S.shake>0)S.shake-=dt;
+  // 生成
+  S.spS-=dt;S.spB-=dt;S.spH-=dt;
+  if(S.spH<=0){spawn('heart');S.spH=26+Math.random()*8}
+  if(S.spS<=0){spawn('star');S.spS=S.rain>0?.16:.75+Math.random()*.35}
+  if(S.spB<=0){if(S.shield<=0)spawn('bomb');S.spB=Math.max(.8,1.7-S.t/150)+Math.random()*.6}
+  // 物件
+  const cy=carY(),hx=cw*.42,hy=ch*.46,ccx=S.x,ccy=cy+ch/2;
+  for(const o of S.objs){
+    o.y+=v*dt;o.rot+=dt*2;
+    if(o.vx){o.x+=o.vx*dt;o.spin+=o.vx*dt/o.r;const lo=roadX+o.r,hi=roadX+roadW-o.r;if(o.x<lo){o.x=lo;o.vx=Math.abs(o.vx)}else if(o.x>hi){o.x=hi;o.vx=-Math.abs(o.vx)}}
+    const dx=Math.max(Math.abs(o.x-ccx)-hx,0),dy=Math.max(Math.abs(o.y-ccy)-hy,0);
+    if(!o.dead&&dx*dx+dy*dy<o.r*o.r*.8){
+      if(o.type==='heart'){o.dead=1;if(S.hearts<MAXH){S.hearts++;floatText(o.x,o.y,'+♥','#ff6b8a')}else{S.stars+=2;floatText(o.x,o.y,'+2','#ffd600')}burst(o.x,o.y,'#ff6b8a',18);beep(660,.12,'triangle');setTimeout(()=>beep(880,.18,'triangle'),100);updHud()}
+      else if(o.type==='star'){o.dead=1;S.stars++;burst(o.x,o.y,'#ffd600');floatText(o.x,o.y,'+1','#ffd600');beep(880,.12,'triangle');beep(1320,.12,'triangle',.06);updHud()}
+      else if(S.inv<=0&&S.jump<=0){o.dead=1;S.hearts--;S.inv=1.2;S.shake=.35;burst(o.x,o.y,'#ff5a3c',24);floatText(o.x,o.y,'-♥','#ff6b6b');beep(120,.35,'sawtooth',.18);updHud();if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){};if(S.hearts<=0){gameOver();return}}
+    }
+  }
+  S.objs=S.objs.filter(o=>!o.dead&&o.y<H+o.r*2);
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.l-=dt}
+  S.parts=S.parts.filter(p=>p.l>0);
+  for(const t of S.texts){t.y-=60*dt;t.l-=dt}
+  S.texts=S.texts.filter(t=>t.l>0);
+  // 題目
+  const left=Math.max(0,QSEC-S.qt);
+  $('qfill').style.width=(S.qt/QSEC*100)+'%';
+  $('qlab').textContent=`下一題 ${Math.ceil(left)} 秒`;
+  updChips();
+  if(!S.winter&&S.stars>=50){S.winter=true;S.banner=3;S.objs.forEach(o=>{if(o.type==='bomb')o.vx=(Math.random()<.5?-1:1)*roadW*.14});beep(523,.15,'triangle');setTimeout(()=>beep(659,.15,'triangle'),150);setTimeout(()=>beep(988,.3,'triangle'),300)}
+  if(S.winter){S.wT=Math.min(1,S.wT+dt/2.5);if(S.banner>0)S.banner-=dt;updSnow(dt,v)}
+  if(S.qt>=QSEC)askQ();
+}
+
+/* ---------- 飄雪 ---------- */
+function updSnow(dt,v){
+  const want=Math.round(Math.min(220,W*H/2600)*S.wT);
+  while(S.snow.length<want){const big=Math.random()<.12;S.snow.push({x:Math.random()*W,y:Math.random()*H-H,r:big?6+Math.random()*10:1.2+Math.random()*2.8,a:big?.35+Math.random()*.3:.6+Math.random()*.4,vy:0,ph:Math.random()*6,big})}
+  for(const p of S.snow){p.ph+=dt*1.4;p.y+=(p.big?110:45+p.r*18)*dt+v*dt*(p.big?.55:.25);p.x+=Math.sin(p.ph)*(p.big?40:18)*dt-20*dt;
+    if(p.y>H+20){p.y=-20;p.x=Math.random()*(W+60)}if(p.x<-20)p.x=W+20}
+}
+function drawSnow(){
+  const a=S.wT;if(a<=0)return;
+  // 霧
+  const g=ctx.createLinearGradient(0,0,0,H*.55);g.addColorStop(0,`rgba(235,243,250,${.62*a})`);g.addColorStop(1,'rgba(235,243,250,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.55);
+  for(const p of S.snow){ctx.globalAlpha=p.a*a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.3);ctx.fill();
+    if(p.big){ctx.globalAlpha=p.a*a*.35;ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.8,0,6.3);ctx.fill()}}
+  ctx.globalAlpha=1;
+  if(S.banner>0){
+    const t=Math.min(1,S.banner,3-S.banner+.001);ctx.globalAlpha=Math.min(1,t*2);
+    ctx.fillStyle='rgba(20,50,90,.78)';ctx.fillRect(0,H*.36,W,H*.17);
+    ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`900 ${Math.min(40,W*.09)}px "Noto Sans TC",sans-serif`;ctx.fillText('第二關：冬季賽道',W/2,H*.36+H*.085);
+    ctx.font=`700 ${Math.min(18,W*.042)}px "Noto Sans TC",sans-serif`;ctx.fillText('炸彈會左右滾、大雪擋視線！',W/2,H*.36+H*.135);
+    ctx.globalAlpha=1;
+  }
+}
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function drawScene(){
+  ctx.save();
+  if(S&&S.shake>0)ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
+  // 草地
+  ctx.fillStyle='#2f8f3a';ctx.fillRect(-10,-10,W+20,H+20);
+  const sp=80,off=scroll%sp;
+  ctx.fillStyle='#2a8234';
+  for(let y=-sp+off;y<H;y+=sp){ctx.fillRect(0,y,roadX,sp/2);ctx.fillRect(roadX+roadW,y,W,sp/2)}
+  const wt=S?S.wT:0;
+  if(wt>0){ctx.globalAlpha=wt*.92;ctx.fillStyle='#e9f1f6';ctx.fillRect(0,-10,roadX,H+20);ctx.fillRect(roadX+roadW,-10,W,H+20);
+    ctx.fillStyle='#d7e3ec';for(let y=-sp+off;y<H;y+=sp){ctx.fillRect(0,y,roadX,sp/2);ctx.fillRect(roadX+roadW,y,W,sp/2)}ctx.globalAlpha=1}
+  // 樹
+  const ts=150,toff=scroll%ts;
+  for(let y=-ts+toff,i=Math.floor(scroll/ts);y<H+ts;y+=ts,i--){
+    for(const side of[0,1]){
+      const room=side?W-roadX-roadW:roadX;if(room<34)continue;
+      const k=((i*7919+side*31)%100+100)%100/100;
+      const x=side?roadX+roadW+18+k*(room-36):18+k*(room-36),r=14+k*10;
+      ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(x+5,y+6,r,0,6.3);ctx.fill();
+      ctx.fillStyle='#1d6b2a';ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.fill();
+      ctx.fillStyle='#3fae4c';ctx.beginPath();ctx.arc(x-r*.3,y-r*.3,r*.55,0,6.3);ctx.fill();
+      if(wt>0){ctx.globalAlpha=wt;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-r*.2,y-r*.25,r*.7,0,6.3);ctx.fill();ctx.globalAlpha=1}
+    }
+  }
+  // 路
+  ctx.fillStyle='#33363d';ctx.fillRect(roadX,-10,roadW,H+20);
+  if(wt>0){ctx.fillStyle=`rgba(200,215,228,${.28*wt})`;ctx.fillRect(roadX,-10,roadW,H+20);
+    const sg=ctx.createLinearGradient(roadX,0,roadX+roadW*.12,0);sg.addColorStop(0,`rgba(240,246,250,${.8*wt})`);sg.addColorStop(1,'rgba(240,246,250,0)');ctx.fillStyle=sg;ctx.fillRect(roadX,-10,roadW*.12,H+20);
+    const sg2=ctx.createLinearGradient(roadX+roadW,0,roadX+roadW*.88,0);sg2.addColorStop(0,`rgba(240,246,250,${.8*wt})`);sg2.addColorStop(1,'rgba(240,246,250,0)');ctx.fillStyle=sg2;ctx.fillRect(roadX+roadW*.88,-10,roadW*.12,H+20)}
+  // 路肩紅白
+  const ks=36,koff=scroll%(ks*2);
+  for(let y=-ks*2+koff;y<H;y+=ks*2){
+    ctx.fillStyle='#e8322b';ctx.fillRect(roadX-10,y,10,ks);ctx.fillRect(roadX+roadW,y,10,ks);
+    ctx.fillStyle='#fff';ctx.fillRect(roadX-10,y+ks,10,ks);ctx.fillRect(roadX+roadW,y+ks,10,ks);
+  }
+  // 車道線
+  const ds=70,doff=scroll%ds;ctx.fillStyle='rgba(255,255,255,.75)';
+  for(let l=1;l<3;l++){const x=roadX+roadW*l/3-3;for(let y=-ds+doff;y<H;y+=ds)ctx.fillRect(x,y,6,ds*.5)}
+  // 起跑線
+  ctx.restore();
+}
+function drawStar(o){
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.sin(o.rot)*.3);
+  const g=ctx.createRadialGradient(0,0,0,0,0,o.r*1.6);g.addColorStop(0,'rgba(255,220,0,.45)');g.addColorStop(1,'rgba(255,220,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o.r*1.6,0,6.3);ctx.fill();
+  ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?o.r*.45:o.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();
+  ctx.fillStyle='#ffd000';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#e08a00';ctx.stroke();
+  ctx.fillStyle='#fff7b0';ctx.beginPath();ctx.arc(-o.r*.18,-o.r*.2,o.r*.14,0,6.3);ctx.fill();
+  ctx.restore();
+}
+function drawHeart(o){
+  const r=o.r*1.05,p=1+Math.sin(o.rot*3)*.08;ctx.save();ctx.translate(o.x,o.y);ctx.scale(p,p);
+  const g=ctx.createRadialGradient(0,0,0,0,0,r*1.8);g.addColorStop(0,'rgba(255,90,130,.5)');g.addColorStop(1,'rgba(255,90,130,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*1.8,0,6.3);ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,r*.85);ctx.bezierCurveTo(-r*1.3,-r*.05,-r*.7,-r*1.05,0,-r*.4);ctx.bezierCurveTo(r*.7,-r*1.05,r*1.3,-r*.05,0,r*.85);ctx.closePath();
+  ctx.fillStyle='#ff3d6e';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(-r*.38,-r*.38,r*.16,r*.1,-.6,0,6.3);ctx.fill();
+  ctx.restore();
+}
+function drawBomb(o){
+  const r=o.r*.85;ctx.save();ctx.translate(o.x,o.y);
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(4,r*.9,r*.9,r*.3,0,0,6.3);ctx.fill();
+  if(o.spin)ctx.rotate(o.spin);
+  ctx.fillStyle='#1c1d22';ctx.beginPath();ctx.arc(0,0,r,0,6.3);ctx.fill();
+  ctx.fillStyle='#4a4c55';ctx.beginPath();ctx.arc(-r*.35,-r*.35,r*.28,0,6.3);ctx.fill();
+  ctx.fillStyle='#55575f';rr(-r*.28,-r*1.22,r*.56,r*.36,3);ctx.fill();
+  ctx.strokeStyle='#c9a36b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-r*1.2);ctx.quadraticCurveTo(r*.5,-r*1.7,r*.6,-r*1.45);ctx.stroke();
+  const fl=.7+Math.sin(o.rot*8)*.3;
+  ctx.fillStyle='#ff9a00';ctx.beginPath();ctx.arc(r*.62,-r*1.45,r*.26*fl,0,6.3);ctx.fill();
+  ctx.fillStyle='#fff15a';ctx.beginPath();ctx.arc(r*.62,-r*1.45,r*.12*fl,0,6.3);ctx.fill();
+  ctx.restore();
+}
+function drawCar(){
+  const x=S?S.x:W/2,y=carY();
+  if(S&&S.inv>0&&Math.floor(S.inv*12)%2)return;
+  const JT=.75,jh=S&&S.jump>0?Math.sin(Math.PI*(1-S.jump/JT)):0;
+  if(jh>0){ctx.fillStyle=`rgba(0,0,0,${.35-.18*jh})`;ctx.beginPath();ctx.ellipse(x+6+jh*18,y+ch/2+jh*14,cw*.45*(1-.2*jh),ch*.5*(1-.2*jh),0,0,6.3);ctx.fill()}
+  ctx.save();ctx.translate(x,y+ch/2-jh*ch*.25);ctx.scale(1+jh*.4,1+jh*.4);ctx.translate(0,-ch/2);const w=cw,h=ch;
+  if(S&&S.shield>0){ctx.strokeStyle='rgba(126,224,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,h/2,w*.95,h*.68,0,0,6.3);ctx.stroke()}
+  if(jh===0){ctx.fillStyle='rgba(0,0,0,.35)';rr(-w/2+5,8,w,h,w*.3);ctx.fill()}
+  ctx.fillStyle='#111';for(const[sx,sy]of[[-1,.18],[1,.18],[-1,.72],[1,.72]])rr(sx*w/2-(sx<0?4:w*.2-4),h*sy,w*.2,h*.18,3),ctx.fill();
+  const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#b81d17');g.addColorStop(.5,'#ff4b3e');g.addColorStop(1,'#b81d17');
+  ctx.fillStyle=g;rr(-w*.42,0,w*.84,h,w*.32);ctx.fill();
+  ctx.fillStyle='#ffd000';ctx.fillRect(-w*.08,h*.02,w*.16,h*.96);
+  ctx.fillStyle='#1d2b3a';rr(-w*.3,h*.26,w*.6,h*.2,6);ctx.fill();
+  ctx.fillStyle='#9fd3ff';rr(-w*.25,h*.28,w*.2,h*.1,3);ctx.fill();
+  ctx.fillStyle='#1d2b3a';rr(-w*.28,h*.62,w*.56,h*.13,5);ctx.fill();
+  ctx.fillStyle='#222';rr(-w*.5,h*.9,w,h*.1,3);ctx.fill();
+  ctx.fillStyle='#fff6c0';ctx.beginPath();ctx.arc(-w*.24,h*.05,w*.07,0,6.3);ctx.arc(w*.24,h*.05,w*.07,0,6.3);ctx.fill();
+  // 尾焰
+  ctx.fillStyle='rgba(255,170,40,.75)';const fl=4+Math.random()*6;
+  ctx.beginPath();ctx.ellipse(-w*.2,h+fl/2+2,4,fl,0,0,6.3);ctx.ellipse(w*.2,h+fl/2+2,4,fl,0,0,6.3);ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);drawScene();
+  if(S){
+    for(const o of S.objs)o.type==='star'?drawStar(o):o.type==='heart'?drawHeart(o):drawBomb(o);
+    if(S.boost>0){
+      ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+      for(let i=0;i<14;i++){const x=roadX+((i*97+Math.floor(scroll/7)*13)%Math.max(1,roadW)),y=(i*173+scroll*1.5)%H,l=40+(i*37)%60;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+l);ctx.stroke()}
+    }
+    drawCar();
+    if(S.winter)drawSnow();
+    for(const p of S.parts){ctx.globalAlpha=Math.max(0,p.l/.6);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}
+    ctx.globalAlpha=1;ctx.textAlign='center';ctx.font='900 26px "Noto Sans TC",sans-serif';
+    for(const t of S.texts){ctx.globalAlpha=Math.max(0,t.l);ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(t.t,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.t,t.x,t.y)}
+    ctx.globalAlpha=1;
+  } else drawCar();
+}
+
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(mode!=='quiz'&&mode!=='pause')scroll+=mode==='play'?0:H*.25*dt;
+  if(mode==='play')update(dt);
+  draw();requestAnimationFrame(loop);
+}
+
+/* ---------- 題目流程 ---------- */
+let curQ=null,answered=false;
+function askQ(){
+  mode='quiz';keys.l=keys.r=false;touchX=null;
+  curQ=makeQ(units);answered=false;
+  const opts=Math.random()<.5?[curQ.r,curQ.w]:[curQ.w,curQ.r];curQ.opts=opts;
+  $('qCat').textContent=curQ.cat;setFr($('qText'),curQ.q);
+  $('qOpts').innerHTML=opts.map((o,i)=>`<button class="opt" data-i="${i}"><span>${i+1}</span><em style="font-style:normal;line-height:1.3"></em></button>`).join('');
+  [...$('qOpts').children].forEach((b,i)=>{setFr(b.querySelector('em'),opts[i]);b.onclick=()=>answer(i)});
+  $('qFb').className='fb';$('qGo').style.display='none';
+  $('qOv').classList.add('show');beep(660,.15,'square',.06);
+  setTimeout(()=>$('qOpts').firstChild?.focus({preventScroll:true}),50);
+}
+const REW={shield:'炸彈消失 5 秒',rain:'星星變多 5 秒',heart:'愛心 +1'};
+function answer(i){
+  if(answered)return;answered=true;S.qa++;
+  const ok=curQ.opts[i]===curQ.r,btns=[...$('qOpts').children];
+  btns.forEach((b,j)=>{if(curQ.opts[j]===curQ.r)b.classList.add('ok');else if(j===i)b.classList.add('bad')});
+  const fb=$('qFb');
+  if(ok){
+    S.qr++;S.stars++;
+    let pool=['shield','rain','heart'];if(S.hearts>=MAXH)pool=['shield','rain'];
+    const r=pick(pool);
+    if(r==='shield'){S.shield=5;S.objs=S.objs.filter(o=>o.type!=='bomb')}
+    else if(r==='rain')S.rain=5;else S.hearts++;
+    updHud();
+    fb.className='fb show good';fb.innerHTML=`答對了！星星 +1，獲得道具：<b></b><small></small>`;
+    fb.querySelector('b').textContent=REW[r];setFr(fb.querySelector('small'),curQ.e);
+    beep(784,.12,'triangle');setTimeout(()=>beep(1046,.2,'triangle'),110);
+  }else{
+    fb.className='fb show no';
+    const val=calc(curQ.r);
+    fb.innerHTML=`答錯了，正確答案是 <b class="ans"></b>
+      <div class="detail"><div class="dt">詳解</div>
+        <div><span>公式</span><p class="d1"></p></div>
+        <div><span>列式</span><p class="d2"></p></div>
+        ${val!=null?'<div><span>計算</span><p class="d3"></p></div>':''}
+        <div><span>你的答案</span><p class="d4"></p></div>
+      </div>`;
+    setFr(fb.querySelector('.ans'),curQ.r);
+    setFr(fb.querySelector('.d1'),curQ.e);
+    setFr(fb.querySelector('.d2'),curQ.r);
+    if(val!=null)setFr(fb.querySelector('.d3'),`${curQ.r.replace(/\s*(倍|公分)$/,'')} = ${val}${(curQ.r.match(/(倍|公分)$/)||[''])[0]}`);
+    setFr(fb.querySelector('.d4'),`${curQ.opts[i]}（這個列式不符合上面的公式）`);
+    beep(200,.25,'square',.08);
+  }
+  S.lastWrong=!ok;
+  $('qGo').textContent=ok?'繼續比賽':'繼續比賽（車速加快 10 秒！）';
+  $('qGo').style.display='block';$('qGo').focus({preventScroll:true});
+}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setFr(el,t){el.innerHTML=esc(t).replace(/\n/g,'<br>').replace(/(\d+(?:\.\d+)?|圓心角)\/(\d+(?:\.\d+)?)/g,'<span class="fr"><span>$1</span><span>$2</span></span>')}
+function calc(expr){
+  const s=expr.replace(/\s*(倍|公分)$/,'');if(/^1:/.test(s))return null;
+  if(!/^[\d.×÷\/+\-()]+$/.test(s)||!/[×÷\/+\-]/.test(s)||/^\d+\/\d+$/.test(s))return null;
+  try{const v=Function('return '+s.replace(/×/g,'*').replace(/÷/g,'/'))();return isFinite(v)?String(+v.toFixed(2)):null}catch(e){return null}
+}
+$('qGo').onclick=()=>{
+  $('qOv').classList.remove('show');S.qt=0;mode='play';last=performance.now();
+  if(S.lastWrong){S.boost=10;floatText(S.x,carY()-20,'加速！','#ff8a7a');beep(300,.4,'sawtooth',.08)}
+};
+
+/* ---------- 註冊 / 登入 / 排行榜 ---------- */
+let me=null;
+const te=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('mathrace:'+salt),iterations:120000,hash:'SHA-256'},k,256))}
+const dbP=(window.claude&&window.claude.use)?window.claude.use('db').catch(()=>null):Promise.resolve(null);
+function getDb(ms=10000){return Promise.race([dbP,new Promise(r=>setTimeout(()=>r(null),ms))])}
+function timed(p,ms=10000){return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))])}
+const NODB='目前無法連線到資料庫，請確認已登入 Claude 後重新整理頁面。';
+function showMenu(){
+  ['loginOv','overOv','lbOv'].forEach(id=>$(id).classList.remove('show'));
+  $('whoName').textContent=`${me.cls} ${me.name}，歡迎！`;$('startOv').classList.add('show');mode='start';S=null;loadBest();
+}
+function setBest(v){best=v;$('myBest').textContent=`我的最高分：${v}`}
+async function loadBest(){
+  setBest(0);$('myBest').textContent='我的最高分：讀取中';
+  const db=await getDb();if(!db){$('myBest').textContent='我的最高分：-';return}
+  try{const sn=await timed(db.doc('ranks/'+me.acct).get());setBest(sn.exists?(+sn.data().score||0):0)}catch(e){$('myBest').textContent='我的最高分：-'}
+}
+async function saveScore(sc){
+  const db=await getDb();
+  if(!db){$('saveMsg').textContent='目前無法連線到排行榜，這次成績沒有儲存。';return}
+  try{
+    const ref=db.doc('ranks/'+me.acct),sn=await timed(ref.get());
+    const old=sn.exists?(+sn.data().score||0):-1;
+    if(sc>old){await timed(ref.set({acct:me.acct,cls:me.cls,name:me.name,score:sc,at:Date.now()}));setBest(sc);$('saveMsg').textContent=old<0?'成績已登上排行榜！':`刷新個人紀錄！（原本 ${old} 分）`}
+    else{setBest(old);$('saveMsg').textContent=`個人最高分仍是 ${old} 分，排行榜不變。`}
+  }catch(e){$('saveMsg').textContent='成績儲存失敗，請確認網路後再試。'}
+}
+async function openLb(){
+  lbRows([]);$('lbNote').textContent='讀取中…';$('lbOv').classList.add('show');
+  const db=await getDb();
+  if(!db){$('lbNote').textContent='目前無法連線到排行榜。';return}
+  try{
+    const sn=await timed(db.collection('ranks').get()),top=[];
+    for(const d of sn.docs){const v=d.data();if(!v||!v.acct||!v.name)continue;top.push({acct:String(v.acct),cls:String(v.cls||''),name:String(v.name),score:+v.score||0,at:+v.at||0})}
+    top.sort((a,b)=>b.score-a.score||a.at-b.at);
+    lbRows(top.slice(0,10));$('lbNote').textContent='每位同學只列出自己的最高分。';
+  }catch(e){lbRows([]);$('lbNote').textContent='排行榜讀取失敗，請稍後再試。'}
+}
+function lbRows(top){
+  $('lbList').innerHTML=Array.from({length:10},(_,i)=>{const t=top[i];
+    if(!t)return `<li class="empty"><span class="rk">${i+1}</span><span></span><span class="sc"></span></li>`;
+    const mine=me&&t.acct===me.acct;
+    return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span>${esc(t.cls)} ${esc(t.name)}${mine?'（我）':''}</span><span class="sc">★ ${t.score}</span></li>`}).join('');
+}
+function enter(u){
+  me={acct:u.acct,cls:u.cls,name:u.name};
+  try{sessionStorage.setItem('mathrace-user',JSON.stringify(me))}catch(e){}
+  ['inPwd','upPwd','upPwd2'].forEach(id=>$(id).value='');showMenu();
+}
+function tab(up){$('tabIn').classList.toggle('on',!up);$('tabUp').classList.toggle('on',up);$('loginForm').hidden=up;$('regForm').hidden=!up;$('inErr').textContent=$('upErr').textContent=''}
+$('tabIn').onclick=()=>tab(false);$('tabUp').onclick=()=>tab(true);
+const ACCT=/^[a-z0-9_]{3,20}$/;
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('inErr'),a=$('inAcct').value.trim().toLowerCase(),p=$('inPwd').value;
+  if(!a||!p){err.textContent='請輸入帳號和密碼';return}
+  if(!ACCT.test(a)){err.textContent='帳號或密碼錯誤，請再試一次';return}
+  $('inBtn').disabled=true;err.textContent='登入中…';
+  try{
+    const db=await getDb();if(!db){err.textContent=NODB;return}
+    const sn=await timed(db.doc('accounts/'+a).get());
+    const u=sn.exists?sn.data():null;
+    if(!u||!u.salt||(await hashPw(p,u.salt))!==u.hash){err.textContent='帳號或密碼錯誤，請再試一次';$('inPwd').value='';$('inPwd').focus();return}
+    err.textContent='';enter({acct:a,cls:String(u.cls||''),name:String(u.name||a)});
+  }catch(x){err.textContent='登入失敗，請確認網路後再試。'}
+  finally{$('inBtn').disabled=false}
+});
+$('regForm').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('upErr');
+  const cls=$('upCls').value.trim(),name=$('upName').value.trim(),a=$('upAcct').value.trim().toLowerCase(),p=$('upPwd').value,p2=$('upPwd2').value;
+  if(!cls){err.textContent='請輸入班級';return}
+  if(!name){err.textContent='請輸入姓名';return}
+  if(!ACCT.test(a)){err.textContent='帳號只能用英文字母、數字或底線，3 到 20 個字';return}
+  if(p.length<4){err.textContent='密碼至少要 4 個字';return}
+  if(p!==p2){err.textContent='兩次輸入的密碼不一樣';return}
+  $('upBtn').disabled=true;err.textContent='註冊中…';
+  try{
+    const db=await getDb();if(!db){err.textContent=NODB;return}
+    const ref=db.doc('accounts/'+a),sn=await timed(ref.get());
+    if(sn.exists){err.textContent='這個帳號已經有人用了，請換一個';return}
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+    await timed(ref.set({acct:a,cls,name,salt,hash:await hashPw(p,salt),at:Date.now()}));
+    err.textContent='';$('inAcct').value=a;enter({acct:a,cls,name});
+  }catch(x){err.textContent='註冊失敗，請確認網路後再試。'}
+  finally{$('upBtn').disabled=false}
+});
+$('logoutBtn').onclick=()=>{me=null;try{sessionStorage.removeItem('mathrace-user')}catch(e){}$('startOv').classList.remove('show');tab(false);$('loginOv').classList.add('show');mode='login'};
+$('lbBtn').onclick=openLb;$('lbBtn2').onclick=openLb;$('lbClose').onclick=()=>$('lbOv').classList.remove('show');
+$('menuBtn').onclick=showMenu;
+try{const u=JSON.parse(sessionStorage.getItem('mathrace-user')||'null');if(u&&u.acct&&u.name){me=u;showMenu()}}catch(e){}
+
+/* ---------- 開始 / 結束 / 暫停 ---------- */
+function start(){
+  if(!me)return;
+  units=[0,1,2,3].filter(i=>$('u'+i).checked);
+  if(!units.length){units=[0,1,2,3];[0,1,2,3].forEach(i=>$('u'+i).checked=true)}
+  try{localStorage.setItem('mathrace-units',units.join(','))}catch(e){}
+  newGame();S.x=W/2;qIdx=0;for(const k in bags)delete bags[k];
+  ['startOv','overOv','pauseOv','qOv','lbOv'].forEach(id=>$(id).classList.remove('show'));
+  mode='play';last=performance.now();beep(523,.1);setTimeout(()=>beep(784,.15),120);
+}
+function gameOver(){
+  mode='over';keys.l=keys.r=false;touchX=null;
+  const sc=S.stars,nb=sc>best;
+  $('oStars').textContent=sc;$('oQ').textContent=`${S.qr}/${S.qa}`;$('oBest').textContent=Math.max(best,sc);
+  $('overTitle').textContent=nb&&sc>0?'新紀錄！':sc>=20?'好棒的比賽！':'再接再厲！';
+  $('saveMsg').textContent='正在儲存成績…';
+  saveScore(sc);
+  setTimeout(()=>$('overOv').classList.add('show'),500);
+}
+function pause(){if(mode!=='play')return;mode='pause';keys.l=keys.r=false;touchX=null;$('pauseOv').classList.add('show')}
+function resume(){if(mode!=='pause')return;$('pauseOv').classList.remove('show');mode='play';last=performance.now()}
+
+try{const u=localStorage.getItem('mathrace-units');if(u){const a=u.split(',').map(Number);[0,1,2,3].forEach(i=>$('u'+i).checked=a.includes(i))}}catch(e){}
+
+$('startBtn').onclick=start;$('againBtn').onclick=start;
+$('pauseBtn').onclick=()=>mode==='pause'?resume():pause();
+$('resumeBtn').onclick=resume;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(mode==='quiz'){if(!answered&&(k==='1'||k==='2'))answer(+k-1);else if(answered&&(k==='Enter'||k===' ')&&document.activeElement!==$('qGo')){e.preventDefault();$('qGo').click()}return}
+  if(mode==='play'&&(k==='ArrowLeft'||k==='a'||k==='A')){keys.l=true;e.preventDefault()}
+  if(mode==='play'&&(k==='ArrowRight'||k==='d'||k==='D')){keys.r=true;e.preventDefault()}
+  if(mode==='play'&&(k==='ArrowUp'||k==='w'||k==='W')){if(!e.repeat)doJump();e.preventDefault()}
+  if(k===' '||k==='p'||k==='P'){if(mode==='play'){pause();e.preventDefault()}else if(mode==='pause'){resume();e.preventDefault()}}
+});
+addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')keys.l=false;if(k==='ArrowRight'||k==='d'||k==='D')keys.r=false});
+
+// 觸控拖曳
+cv.addEventListener('pointerdown',e=>{if(mode==='play'){touchX=e.clientX;cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(touchX!=null)touchX=e.clientX});
+const endT=()=>touchX=null;cv.addEventListener('pointerup',endT);cv.addEventListener('pointercancel',endT);
+// 按鈕
+function doJump(){if(mode!=='play'||!S||S.jump>0||S.jcd>0)return;S.jump=.75;beep(440,.12,'triangle');setTimeout(()=>beep(660,.12,'triangle'),80)}
+for(const b of[$('jL'),$('jR')]){b.addEventListener('pointerdown',e=>{e.preventDefault();doJump();b.classList.add('on')});const up=()=>b.classList.remove('on');b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
+for(const[id,k]of[['lBtn','l'],['rBtn','r']]){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.classList.add('on');b.setPointerCapture(e.pointerId)});
+  const up=()=>{keys[k]=false;b.classList.remove('on')};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+new ResizeObserver(resize).observe(stage);resize();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
