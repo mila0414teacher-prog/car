@@ -45,12 +45,12 @@ canvas{display:block;width:100%;height:100%}
 #chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .chip{font-size:13px;font-weight:700;padding:2px 10px;border-radius:9px;color:#111}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(10,12,16,.72);color:#fff;font-weight:900;font-size:18px}
-.ctl{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);color:#fff;font-size:34px;display:none;align-items:center;justify-content:center;touch-action:none}
+.ctl{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);color:#fff;font-size:44px;display:none;align-items:center;justify-content:center;touch-action:none}
 .ctl.on{background:rgba(255,204,0,.55)}
 #lBtn{left:16px}#rBtn{right:16px}
 .gas{width:70px;height:70px;display:flex;flex-direction:column;line-height:1;font-size:24px;background:rgba(40,140,230,.6);border-color:rgba(255,255,255,.75)}
-#jL{left:23px}#jR{right:23px}
-@media (pointer:coarse){.gas{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 96px)}}
+#jL{left:36px}#jR{right:36px}
+@media (pointer:coarse){.gas{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 122px)}}
 .gas small{font-size:13px;font-weight:900;margin-top:2px}
 .gas.on{background:rgba(90,190,255,.9)}
 .gas.cd{opacity:.5}
@@ -106,6 +106,8 @@ canvas{display:block;width:100%;height:100%}
 .fb small{display:block;font-weight:500;margin-top:4px;color:var(--muted)}
 .detail{margin-top:10px;padding-top:10px;border-top:1px dashed currentColor;display:grid;gap:6px;color:var(--pink)}
 .detail .dt{font-weight:900}
+.steps{margin:0;padding-inline-start:1.4em;display:grid;gap:4px;font-weight:500;color:var(--pink)}
+.steps li{line-height:1.6}
 .detail div div,.detail>div:not(.dt){display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;font-weight:500}
 .detail span{color:var(--muted);font-size:14px}
 .detail p{margin:0;color:var(--pink);overflow-wrap:anywhere}
@@ -190,9 +192,9 @@ canvas{display:block;width:100%;height:100%}
       <div><b style="color:#d9a400">★ 星星</b>碰到加 1 顆</div>
       <div><b style="color:#d63a32">● 炸彈</b>碰到愛心減 1</div>
       <div><b style="color:#e8325e">♥ × 3</b>用完遊戲結束，約 30 秒會出現愛心可補充</div>
-      <div><b>答對題目</b>星星 +1、隨機道具</div>
+      <div><b>答對題目</b>星星 +1，並隨機得到「炸彈消失 5 秒」或「星星變多 5 秒」</div>
     </div>
-    <p style="margin-top:-4px">拿到 50 顆星星會進入第二關「冬季賽道」：炸彈左右滾、還會下大雪！長按左右鍵時車子也會加速往前衝，按跳躍鍵可以跳過炸彈。答錯會看到詳解，但繼續比賽後車速會加快 10 秒，要小心操控！</p>
+    <p style="margin-top:-4px">拿到 50 顆星星會進入第二關「冬季賽道」：炸彈左右滾、還會下大雪！拿到 150 顆星星後路上會出現香蕉皮，碰到會打滑失控 5 秒（可以跳過）。拿到 200 顆星星後會有雪怪走下來，碰到要算出答案（250 顆星星後雪怪會追著車子跑，躲不掉也跳不過；300 顆星星後雪怪的題目會更難），答對會自動吸附近的星星 5 秒，答錯扣一顆愛心。長按左右鍵時車子也會加速往前衝，按跳躍鍵可以跳過炸彈。答錯會看到詳解，但會扣一顆愛心，繼續比賽後車速還會加快 10 秒，要小心操控！</p>
     <p style="font-weight:700;color:var(--pink)">選擇出題單元</p>
     <div class="units" id="units">
       <label><input type="checkbox" id="u0" value="0" checked>圓周長與扇形周長</label>
@@ -202,7 +204,7 @@ canvas{display:block;width:100%;height:100%}
     </div>
     <button class="big" id="startBtn">開始比賽</button>
     <div class="row2"><button class="sec" id="lbBtn">排行榜</button><div class="sec" id="myBest" style="display:grid;place-items:center">我的最高分：-</div></div>
-    <p class="keys">電腦：← → 或 A D 移動（按越久移動越快），↑ 或 W 跳躍閃過炸彈，空白鍵暫停，答題可按 1、2。手機平板：按住左右按鈕（按越久越快）或在畫面上拖曳，按左右鍵上方的「跳躍」可以跳過炸彈。</p>
+    <p class="keys">電腦：← → 或 A D 移動（按越久移動越快），↑ 或 W 跳躍閃過炸彈，空白鍵暫停，答題可按 1、2。手機平板：按住左右按鈕（按越久越快），連點兩下左右按鈕也能跳躍，按左右鍵上方的「跳躍」可以跳過炸彈。</p>
   </div>
 </div>
 
@@ -214,6 +216,20 @@ canvas{display:block;width:100%;height:100%}
     <div class="fb" id="qFb"></div>
     <button class="big" id="qGo" style="display:none">繼續比賽</button>
   </div>
+</div>
+
+<div class="ov" id="mOv" style="z-index:7">
+  <form class="card" id="mForm" autocomplete="off" style="border-top-color:#7ec8ff">
+    <div class="tag" id="mTag" style="background:#7ec8ff">雪怪挑戰｜要算出答案</div>
+    <div class="qtext" id="mText"></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <input id="mAns" inputmode="decimal" autocomplete="off" placeholder="輸入答案" aria-label="答案" style="flex:1;font:inherit;font-size:22px;font-weight:700;min-height:56px;padding:8px 14px;border-radius:14px;border:3px solid light-dark(#dde0e6,#3a3e47);background:light-dark(#fff,#262930);color:var(--pink)">
+      <span id="mUnit" style="font-weight:700;color:var(--pink);font-size:18px"></span>
+    </div>
+    <div class="fb" id="mFb"></div>
+    <button class="big" type="submit" id="mBtn" style="margin-top:14px">送出答案</button>
+    <button class="big" type="button" id="mGo" style="display:none">繼續比賽</button>
+  </form>
 </div>
 
 <div class="ov" id="pauseOv">
@@ -338,7 +354,7 @@ function makeQ(units){
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 let W=0,H=0,dpr=1,roadW,roadX,cw,ch;
-const MAXH=5,QSEC=10;
+const MAXH=3,QSEC=10;
 let S=null,best=0,units=[0,1,2,3],keys={l:false,r:false},touchX=null,last=0,mode='login',scroll=0;
 
 function resize(){
@@ -348,10 +364,10 @@ function resize(){
   cw=Math.max(36,Math.min(64,roadW*.13));ch=cw*1.8;
   if(S){S.x=Math.max(roadX+cw/2+6,Math.min(roadX+roadW-cw/2-6,S.x))}
 }
-const carY=()=>H-ch-125;
+const carY=()=>H-ch-(matchMedia('(pointer:coarse)').matches?150:125);
 
 function newGame(){
-  S={x:W/2,hearts:3,stars:0,t:0,qt:0,speed:1,boost:0,lastWrong:false,spH:28,jump:0,jcd:0,hold:0,hdir:0,winter:false,wT:0,banner:0,snow:[],objs:[],parts:[],texts:[],spS:0,spB:0,inv:0,shield:0,rain:0,qa:0,qr:0,shake:0};
+  S={x:W/2,hearts:3,stars:0,t:0,qt:0,speed:1,boost:0,lastWrong:false,spH:28,spBan:3,slip:0,slipT:0,banMsg:false,spYeti:4,magnet:0,yetiMsg:false,jump:0,jcd:0,hold:0,hdir:0,winter:false,wT:0,banner:0,snow:[],objs:[],parts:[],texts:[],spS:0,spB:0,inv:0,shield:0,rain:0,qa:0,qr:0,shake:0};
   updHud();
 }
 
@@ -368,6 +384,8 @@ function updHud(){
 }
 function updChips(){
   let c='';
+  if(S.magnet>0)c+=`<span class="chip" style="background:#c9a0ff">吸星星 ${Math.ceil(S.magnet)}s</span>`;
+  if(S.slip>0)c+=`<span class="chip" style="background:#ffe14d">打滑中 ${Math.ceil(S.slip)}s</span>`;
   if(S.boost>0)c+=`<span class="chip" style="background:#ff6b5a;color:#fff">加速中 ${Math.ceil(S.boost)}s</span>`;
   if(S.shield>0)c+=`<span class="chip" style="background:#7ee0ff">炸彈消失 ${Math.ceil(S.shield)}s</span>`;
   if(S.rain>0)c+=`<span class="chip" style="background:#ffd84d">星星變多 ${Math.ceil(S.rain)}s</span>`;
@@ -377,6 +395,7 @@ function updChips(){
 function spawn(type){
   const r=cw*.4,m=r+8;
   const o={type,x:roadX+m+Math.random()*(roadW-2*m),y:-r*2,r,rot:Math.random()*6,vx:0,spin:0};
+  if(type==='yeti'){o.r=cw*.62;o.y=-o.r*2;o.x=roadX+o.r+Math.random()*(roadW-2*o.r);o.wx=0;o.turn=0}
   if(type==='bomb'&&S.winter)o.vx=(Math.random()<.5?-1:1)*roadW*(.1+Math.random()*.15);
   S.objs.push(o);
 }
@@ -386,39 +405,57 @@ function burst(x,y,col,n=14){
 function floatText(x,y,t,col){S.texts.push({x,y,t,col,l:1})}
 
 function update(dt){
-  S.t+=dt;S.qt+=dt;S.speed+=((S.winter?1.15:1)-S.speed)*Math.min(1,dt*.8);
+  S.t+=dt;S.qt+=dt;S.speed+=((S.stars>=100?1.3:S.winter?1.15:1)-S.speed)*Math.min(1,dt*.8);
   if(S.boost>0)S.boost=Math.max(0,S.boost-dt);
   if(S.jump>0){S.jump=Math.max(0,S.jump-dt);if(S.jump===0){S.jcd=.35;burst(S.x,carY()+ch,'#cfd6de',8)}}else if(S.jcd>0)S.jcd-=dt;
   {const cd=S.jump>0||S.jcd>0;$('jL').classList.toggle('cd',cd);$('jR').classList.toggle('cd',cd)}
   const fT=1+Math.max(S.hdir?Math.min(1,S.hold/.9)*.7:0);S.fwd=(S.fwd||1)+(fT-(S.fwd||1))*Math.min(1,dt*(fT>(S.fwd||1)?3:2));
-  const v=H*.42*S.speed*S.fwd*(S.boost>0?1.3:1);scroll+=v*dt;
+  const v=H*.42*S.speed*S.fwd*(S.boost>0?1.55:1);scroll+=v*dt;
   // 移動
   const mv=W>0?Math.max(260,roadW*1.15)*dt:0;
   if(touchX!=null)S.x+=Math.max(-mv*1.6,Math.min(mv*1.6,touchX-S.x));
   else{
     const dir=(keys.r?1:0)-(keys.l?1:0);
     if(dir!==S.hdir){S.hdir=dir;S.hold=0}
-    if(dir){S.hold+=dt;const acc=.45+Math.min(1,S.hold/.9)*1.75;S.x+=dir*mv*acc}
+    if(dir){S.hold+=dt;const acc=.45+Math.min(1,S.hold/.9)*1.75;S.x+=dir*mv*acc*(S.slip>0?.4:1)}
   }
+  if(S.slip>0){S.slip=Math.max(0,S.slip-dt);S.slipT+=dt;S.x+=Math.sin(S.slipT*4.2)*roadW*.75*dt;if(Math.random()<dt*14)S.parts.push({x:S.x+(Math.random()-.5)*cw,y:carY()+ch,vx:(Math.random()-.5)*60,vy:40,l:.4,col:'#d9d9d9'})}
   S.x=Math.max(roadX+cw/2+6,Math.min(roadX+roadW-cw/2-6,S.x));
   // 道具計時
   if(S.shield>0)S.shield=Math.max(0,S.shield-dt);
+  if(S.magnet>0)S.magnet=Math.max(0,S.magnet-dt);
   if(S.rain>0)S.rain=Math.max(0,S.rain-dt);
   if(S.inv>0)S.inv-=dt;
   if(S.shake>0)S.shake-=dt;
   // 生成
   S.spS-=dt;S.spB-=dt;S.spH-=dt;
   if(S.spH<=0){spawn('heart');S.spH=26+Math.random()*8}
+  if(S.stars>=150){
+    if(!S.banMsg){S.banMsg=true;floatText(W/2,H*.4,'小心香蕉皮！','#ffe14d');beep(700,.15,'square',.06)}
+    S.spBan-=dt;if(S.spBan<=0){spawn('banana');S.spBan=6+Math.random()*5}
+  }
+  if(S.stars>=200){
+    if(!S.yetiMsg){S.yetiMsg=true;floatText(W/2,H*.45,'雪怪出沒！','#bfe6ff');beep(220,.3,'sawtooth',.08)}
+    S.spYeti-=dt;if(S.spYeti<=0&&!S.objs.some(o=>o.type==='yeti')){spawn('yeti');S.spYeti=10+Math.random()*6}
+  }
   if(S.spS<=0){spawn('star');S.spS=S.rain>0?.16:.75+Math.random()*.35}
   if(S.spB<=0){if(S.shield<=0)spawn('bomb');S.spB=Math.max(.8,1.7-S.t/150)+Math.random()*.6}
   // 物件
   const cy=carY(),hx=cw*.42,hy=ch*.46,ccx=S.x,ccy=cy+ch/2;
   for(const o of S.objs){
-    o.y+=v*dt;o.rot+=dt*2;
+    if(o.type==='yeti'){
+      o.y+=v*dt*.5;o.rot+=dt*6;o.turn-=dt;
+      if(o.turn<=0){o.wx=(Math.random()*2-1)*roadW*.45;o.turn=.5+Math.random()*1.1}
+      if(S.stars>=250){o.hunt=1;const gap=S.x-o.x,near=Math.max(0,1-Math.abs(ccy-o.y)/(H*.7));o.wx=gap*(1.5+near*7);o.turn=1}
+      o.x+=o.wx*dt;const lo=roadX+o.r,hi=roadX+roadW-o.r;if(o.x<lo){o.x=lo;o.wx=Math.abs(o.wx)}else if(o.x>hi){o.x=hi;o.wx=-Math.abs(o.wx)}
+    }else{o.y+=v*dt;o.rot+=dt*2;}
     if(o.vx){o.x+=o.vx*dt;o.spin+=o.vx*dt/o.r;const lo=roadX+o.r,hi=roadX+roadW-o.r;if(o.x<lo){o.x=lo;o.vx=Math.abs(o.vx)}else if(o.x>hi){o.x=hi;o.vx=-Math.abs(o.vx)}}
+    if(S.magnet>0&&o.type==='star'){const mx=ccx-o.x,my=ccy-o.y,md=Math.hypot(mx,my),R=Math.max(220,roadW*.7);if(md<R&&md>1){const st=Math.min(md,(700+(R-md)*3)*dt);o.x+=mx/md*st;o.y+=my/md*st}}
     const dx=Math.max(Math.abs(o.x-ccx)-hx,0),dy=Math.max(Math.abs(o.y-ccy)-hy,0);
     if(!o.dead&&dx*dx+dy*dy<o.r*o.r*.8){
       if(o.type==='heart'){o.dead=1;if(S.hearts<MAXH){S.hearts++;floatText(o.x,o.y,'+♥','#ff6b8a')}else{S.stars+=2;floatText(o.x,o.y,'+2','#ffd600')}burst(o.x,o.y,'#ff6b8a',18);beep(660,.12,'triangle');setTimeout(()=>beep(880,.18,'triangle'),100);updHud()}
+      else if(o.type==='yeti'){if(S.jump<=0||o.hunt){o.dead=1;S.shake=.25;beep(160,.35,'sawtooth',.1);openYeti();return}}
+      else if(o.type==='banana'){if(S.jump<=0){o.dead=1;S.slip=5;S.slipT=0;floatText(o.x,o.y,'打滑！','#ffe14d');beep(500,.1,'sine');setTimeout(()=>beep(300,.3,'sine'),90)}}
       else if(o.type==='star'){o.dead=1;S.stars++;burst(o.x,o.y,'#ffd600');floatText(o.x,o.y,'+1','#ffd600');beep(880,.12,'triangle');beep(1320,.12,'triangle',.06);updHud()}
       else if(S.inv<=0&&S.jump<=0){o.dead=1;S.hearts--;S.inv=1.2;S.shake=.35;burst(o.x,o.y,'#ff5a3c',24);floatText(o.x,o.y,'-♥','#ff6b6b');beep(120,.35,'sawtooth',.18);updHud();if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){};if(S.hearts<=0){gameOver();return}}
     }
@@ -514,6 +551,37 @@ function drawStar(o){
   ctx.fillStyle='#fff7b0';ctx.beginPath();ctx.arc(-o.r*.18,-o.r*.2,o.r*.14,0,6.3);ctx.fill();
   ctx.restore();
 }
+function drawYeti(o){
+  const r=o.r,bob=Math.sin(o.rot)*r*.06,st=Math.sin(o.rot);
+  ctx.save();ctx.translate(o.x,o.y+bob);
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(5,r*1.05,r*.9,r*.28,0,0,6.3);ctx.fill();
+  // 腳
+  ctx.fillStyle='#dfe9f2';ctx.beginPath();ctx.ellipse(-r*.38,r*.88+st*r*.08,r*.24,r*.18,0,0,6.3);ctx.ellipse(r*.38,r*.88-st*r*.08,r*.24,r*.18,0,0,6.3);ctx.fill();
+  // 手
+  ctx.strokeStyle='#eef4fa';ctx.lineWidth=r*.26;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-r*.7,0);ctx.lineTo(-r*1.05,-r*.45+st*r*.2);ctx.moveTo(r*.7,0);ctx.lineTo(r*1.05,-r*.45-st*r*.2);ctx.stroke();
+  // 身體毛
+  ctx.fillStyle='#f4f8fc';ctx.beginPath();
+  for(let i=0;i<=16;i++){const a=i/16*6.283,rr2=r*(.92+(i%2?.08:0));ctx.lineTo(Math.cos(a)*rr2*.9,Math.sin(a)*rr2)}ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#b9cfe0';ctx.lineWidth=2;ctx.stroke();
+  // 角
+  ctx.fillStyle='#c8b38a';ctx.beginPath();ctx.moveTo(-r*.45,-r*.75);ctx.lineTo(-r*.62,-r*1.2);ctx.lineTo(-r*.25,-r*.85);ctx.fill();ctx.beginPath();ctx.moveTo(r*.45,-r*.75);ctx.lineTo(r*.62,-r*1.2);ctx.lineTo(r*.25,-r*.85);ctx.fill();
+  // 臉
+  ctx.fillStyle='#7fb2d8';ctx.beginPath();ctx.ellipse(0,-r*.22,r*.48,r*.4,0,0,6.3);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-r*.18,-r*.3,r*.11,0,6.3);ctx.arc(r*.18,-r*.3,r*.11,0,6.3);ctx.fill();
+  ctx.fillStyle=o.hunt?'#e8322b':'#1b2a3a';ctx.beginPath();ctx.arc(-r*.16,-r*.28,r*(o.hunt?.075:.055),0,6.3);ctx.arc(r*.2,-r*.28,r*(o.hunt?.075:.055),0,6.3);ctx.fill();
+  ctx.fillStyle='#2b3f55';ctx.beginPath();ctx.ellipse(0,-r*.06,r*.2,r*.1,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillRect(-r*.13,-r*.06,r*.08,r*.08);ctx.fillRect(r*.05,-r*.06,r*.08,r*.08);
+  ctx.restore();
+}
+function drawBanana(o){
+  const r=o.r;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(.4);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(4,r*.55,r*.95,r*.32,0,0,6.3);ctx.fill();
+  const flap=(a)=>{ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(-r*.18,0);ctx.quadraticCurveTo(-r*.35,r*.6,-r*.05,r*1.05);ctx.quadraticCurveTo(r*.35,r*.65,r*.18,0);ctx.closePath();ctx.fillStyle='#ffd23a';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#c99400';ctx.stroke();ctx.fillStyle='#8a5a00';ctx.beginPath();ctx.arc(-r*.05,r*1.0,r*.07,0,6.3);ctx.fill();ctx.restore()};
+  flap(-1.9);flap(1.9);flap(.15);
+  ctx.fillStyle='#ffe680';ctx.beginPath();ctx.ellipse(0,-r*.1,r*.3,r*.24,0,0,6.3);ctx.fill();ctx.strokeStyle='#c99400';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#6b4a00';ctx.fillRect(-r*.07,-r*.55,r*.14,r*.3);
+  ctx.restore();
+}
 function drawHeart(o){
   const r=o.r*1.05,p=1+Math.sin(o.rot*3)*.08;ctx.save();ctx.translate(o.x,o.y);ctx.scale(p,p);
   const g=ctx.createRadialGradient(0,0,0,0,0,r*1.8);g.addColorStop(0,'rgba(255,90,130,.5)');g.addColorStop(1,'rgba(255,90,130,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*1.8,0,6.3);ctx.fill();
@@ -540,7 +608,8 @@ function drawCar(){
   if(S&&S.inv>0&&Math.floor(S.inv*12)%2)return;
   const JT=.75,jh=S&&S.jump>0?Math.sin(Math.PI*(1-S.jump/JT)):0;
   if(jh>0){ctx.fillStyle=`rgba(0,0,0,${.35-.18*jh})`;ctx.beginPath();ctx.ellipse(x+6+jh*18,y+ch/2+jh*14,cw*.45*(1-.2*jh),ch*.5*(1-.2*jh),0,0,6.3);ctx.fill()}
-  ctx.save();ctx.translate(x,y+ch/2-jh*ch*.25);ctx.scale(1+jh*.4,1+jh*.4);ctx.translate(0,-ch/2);const w=cw,h=ch;
+  ctx.save();ctx.translate(x,y+ch/2-jh*ch*.25);ctx.scale(1+jh*.4,1+jh*.4);if(S&&S.slip>0)ctx.rotate(Math.sin(S.slipT*4.2+1.2)*.4);ctx.translate(0,-ch/2);const w=cw,h=ch;
+  if(S&&S.magnet>0){const ph=(performance.now()/600)%1;ctx.strokeStyle=`rgba(190,140,255,${.8*(1-ph)})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,h/2,w*(.8+ph*1.6),h*(.6+ph*1.1),0,0,6.3);ctx.stroke()}
   if(S&&S.shield>0){ctx.strokeStyle='rgba(126,224,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,h/2,w*.95,h*.68,0,0,6.3);ctx.stroke()}
   if(jh===0){ctx.fillStyle='rgba(0,0,0,.35)';rr(-w/2+5,8,w,h,w*.3);ctx.fill()}
   ctx.fillStyle='#111';for(const[sx,sy]of[[-1,.18],[1,.18],[-1,.72],[1,.72]])rr(sx*w/2-(sx<0?4:w*.2-4),h*sy,w*.2,h*.18,3),ctx.fill();
@@ -560,7 +629,7 @@ function drawCar(){
 function draw(){
   ctx.clearRect(0,0,W,H);drawScene();
   if(S){
-    for(const o of S.objs)o.type==='star'?drawStar(o):o.type==='heart'?drawHeart(o):drawBomb(o);
+    for(const o of S.objs)o.type==='star'?drawStar(o):o.type==='heart'?drawHeart(o):o.type==='banana'?drawBanana(o):o.type==='yeti'?drawYeti(o):drawBomb(o);
     if(S.boost>0){
       ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
       for(let i=0;i<14;i++){const x=roadX+((i*97+Math.floor(scroll/7)*13)%Math.max(1,roadW)),y=(i*173+scroll*1.5)%H,l=40+(i*37)%60;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+l);ctx.stroke()}
@@ -602,18 +671,19 @@ function answer(i){
   const fb=$('qFb');
   if(ok){
     S.qr++;S.stars++;
-    let pool=['shield','rain','heart'];if(S.hearts>=MAXH)pool=['shield','rain'];
+    let pool=['shield','rain'];
     const r=pick(pool);
     if(r==='shield'){S.shield=5;S.objs=S.objs.filter(o=>o.type!=='bomb')}
-    else if(r==='rain')S.rain=5;else S.hearts++;
+    else S.rain=5;
     updHud();
     fb.className='fb show good';fb.innerHTML=`答對了！星星 +1，獲得道具：<b></b><small></small>`;
     fb.querySelector('b').textContent=REW[r];setFr(fb.querySelector('small'),curQ.e);
     beep(784,.12,'triangle');setTimeout(()=>beep(1046,.2,'triangle'),110);
   }else{
     fb.className='fb show no';
+    S.hearts=Math.max(0,S.hearts-1);updHud();
     const val=calc(curQ.r);
-    fb.innerHTML=`答錯了，正確答案是 <b class="ans"></b>
+    fb.innerHTML=`答錯了，扣一顆愛心。正確答案是 <b class="ans"></b>
       <div class="detail"><div class="dt">詳解</div>
         <div><span>公式</span><p class="d1"></p></div>
         <div><span>列式</span><p class="d2"></p></div>
@@ -628,7 +698,7 @@ function answer(i){
     beep(200,.25,'square',.08);
   }
   S.lastWrong=!ok;
-  $('qGo').textContent=ok?'繼續比賽':'繼續比賽（車速加快 10 秒！）';
+  $('qGo').textContent=ok?'繼續比賽':S.hearts<=0?'愛心用完了，看成績':'繼續比賽（車速加快 10 秒！）';
   $('qGo').style.display='block';$('qGo').focus({preventScroll:true});
 }
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -638,8 +708,77 @@ function calc(expr){
   if(!/^[\d.×÷\/+\-()]+$/.test(s)||!/[×÷\/+\-]/.test(s)||/^\d+\/\d+$/.test(s))return null;
   try{const v=Function('return '+s.replace(/×/g,'*').replace(/÷/g,'/'))();return isFinite(v)?String(+v.toFixed(2)):null}catch(e){return null}
 }
+/* ---------- 雪怪計算題 ---------- */
+const r2=n=>Math.round(n*100)/100;
+const MGEN=[
+  ()=>{const r=ri(2,12),A=r2(r*2*3.14);return{q:`一個圓的半徑是 ${r} 公分，圓周長是多少公分？（圓周率用 3.14）`,u:'公分',f:`${r}×2×3.14`,a:A,
+    s:['觀念：圓周長 = 直徑 × 3.14，直徑 = 半徑 × 2',`先求直徑：${r}×2 = ${r*2} 公分`,`再求圓周長：${r*2}×3.14 = ${A} 公分`]}},
+  ()=>{const d=ri(1,8)*2,h=d/2,A=r2(h*h*3.14);return{q:`一個圓的直徑是 ${d} 公分，圓面積是多少平方公分？（圓周率用 3.14）`,u:'平方公分',f:`${h}×${h}×3.14`,a:A,
+    s:['觀念：圓面積 = 半徑 × 半徑 × 3.14（要用半徑，不是直徑）',`先求半徑：${d}÷2 = ${h} 公分`,`半徑 × 半徑：${h}×${h} = ${h*h}`,`再乘 3.14：${h*h}×3.14 = ${A} 平方公分`]}},
+  ()=>{const [a,m]=pick([[90,1],[180,1],[60,3],[120,3],[45,4]]),r=ri(1,4)*m,C=r2(r*r*3.14),A=r2(r*r*3.14*a/360);return{q:`一個半徑 ${r} 公分、圓心角 ${a} 度的扇形，面積是多少平方公分？（圓周率用 3.14）`,u:'平方公分',f:`${r}×${r}×3.14×${a}/360`,a:A,
+    s:['觀念：扇形面積 = 整個圓面積 × 圓心角/360',`整個圓面積：${r}×${r}×3.14 = ${C} 平方公分`,`扇形占圓的 ${a}/360`,`扇形面積：${C}×${a}/360 = ${A} 平方公分`]}},
+  ()=>{const [a,m]=pick([[90,1],[180,1],[60,3],[120,3]]),r=ri(1,4)*m,L=r2(r*2*3.14*a/360),A=r2(L+r*2);return{q:`一個半徑 ${r} 公分、圓心角 ${a} 度的扇形，周長是多少公分？（圓周率用 3.14）`,u:'公分',f:`${r}×2×3.14×${a}/360+${r}×2`,a:A,
+    s:['觀念：扇形周長 = 弧長 + 2 條半徑',`弧長：${r}×2×3.14×${a}/360 = ${L} 公分`,`2 條半徑：${r}×2 = ${r*2} 公分`,`周長：${L}+${r*2} = ${A} 公分`]}},
+  ()=>{const v=ri(6,16)*5,t=pick([1.5,2,2.5,3,3.5]),A=r2(v*t);return{q:`一輛汽車每小時行駛 ${v} 公里，行駛了 ${t} 小時，共行駛多少公里？`,u:'公里',f:`${v}×${t}`,a:A,
+    s:['觀念：距離 = 速率 × 時間',`每小時 ${v} 公里，走 ${t} 小時`,`距離：${v}×${t} = ${A} 公里`]}},
+  ()=>{const x=ri(1,15)*6,A=r2(x*1000/60);return{q:`${x} 公里/時 = 多少公尺/分？`,u:'公尺/分',f:`${x}×1000÷60`,a:A,
+    s:['觀念：1 公里 = 1000 公尺，1 小時 = 60 分鐘',`先把公里換成公尺：${x}×1000 = ${x*1000}，表示每小時走 ${x*1000} 公尺`,`再換成每分鐘：${x*1000}÷60 = ${A} 公尺/分`]}},
+  ()=>{const v=ri(2,8)*10,t=ri(10,50)*3;return{q:`小明每分鐘走 ${v} 公尺，走了 ${v*t} 公尺，共花了幾分鐘？`,u:'分鐘',f:`${v*t}÷${v}`,a:t,
+    s:['觀念：時間 = 距離 ÷ 速率',`距離 ${v*t} 公尺，每分鐘走 ${v} 公尺`,`時間：${v*t}÷${v} = ${t} 分鐘`]}},
+  ()=>{const k=pick([500,1000,2000,5000]),x=ri(2,15),A=r2(k*x/100);return{q:`比例尺 1:${k} 的地圖上，圖上距離 ${x} 公分，實際距離是多少公尺？\n1:${k} = ${x}:（　）`,u:'公尺',f:`${k}×${x}÷100`,a:A,
+    s:[`觀念：用比的算法，1:${k} = ${x}:（　）`,`前項 1 變成 ${x}，是乘 ${x} 倍，後項也要乘 ${x} 倍：${k}×${x} = ${k*x} 公分`,`公分換公尺要 ÷100：${k*x}÷100 = ${A} 公尺`]}},
+  ()=>{const n=ri(2,4),a=ri(2,9)*4,A=a*n*n;return{q:`一個長方形的面積是 ${a} 平方公分，畫出它的 ${n} 倍放大圖，放大圖的面積是多少平方公分？`,u:'平方公分',f:`${a}×${n}×${n}`,a:A,
+    s:[`觀念：邊長放大 ${n} 倍，長和寬都放大 ${n} 倍，面積會放大 ${n}×${n} = ${n*n} 倍`,`放大圖面積：${a}×${n*n} = ${A} 平方公分`]}},
+];
+const MGEN_HARD=[
+  ()=>{const k=pick([100,200,250,500,1000]),x=ri(2,20),m=x*k/100,o=pick(['教室','操場','走廊','游泳池','籃球場']);return{q:`實際長 ${m} 公尺的${o}，畫成比例尺 1:${k} 的平面圖，圖上長幾公分？\n（先把 ${m} 公尺換成 ${m*100} 公分）1:${k} =（　）:${m*100}`,u:'公分',f:`${m}×100÷${k}`,a:x,
+    s:['觀念：比例尺的兩邊單位要一樣，先換成公分',`${m} 公尺 = ${m}×100 = ${m*100} 公分`,`用比的算法：1:${k} =（　）:${m*100}，後項 ${k} 變成 ${m*100} 是乘 ${x} 倍，前項 1 也乘 ${x} 倍`,`所以圖上長：${m*100}÷${k} = ${x} 公分`]}},
+  ()=>{const r=ri(2,12),L=r2(r*3.14),A=r2(r*3.14+r*2);return{q:`一個半徑 ${r} 公分的半圓，周長是多少公分？（圓周率用 3.14）`,u:'公分',f:`${r}×2×3.14÷2+${r}×2`,a:A,
+    s:['觀念：半圓周長 = 圓周長的一半（彎的部分）+ 直徑（直的部分）',`彎的部分：${r}×2×3.14÷2 = ${L} 公分`,`直的部分是直徑：${r}×2 = ${r*2} 公分`,`周長：${L}+${r*2} = ${A} 公分`]}},
+  ()=>{const a=ri(2,6),R=a+ri(2,5),B=r2(R*R*3.14),C=r2(a*a*3.14),A=r2((R*R-a*a)*3.14);return{q:`一個圓環，外圓半徑 ${R} 公分、內圓半徑 ${a} 公分，圓環面積是多少平方公分？（圓周率用 3.14）`,u:'平方公分',f:`${R}×${R}×3.14-${a}×${a}×3.14`,a:A,
+    s:['觀念：圓環面積 = 大圓面積 − 小圓面積',`大圓面積：${R}×${R}×3.14 = ${B} 平方公分`,`小圓面積：${a}×${a}×3.14 = ${C} 平方公分`,`圓環面積：${B}−${C} = ${A} 平方公分`]}},
+  ()=>{const a=ri(1,6)*2,Q=r2(a*a*3.14/4),A=r2(a*a-a*a*3.14/4);return{q:`邊長 ${a} 公分的正方形，以一個頂點為圓心、邊長為半徑畫四分之一圓，正方形剩下的面積是多少平方公分？（圓周率用 3.14）`,u:'平方公分',f:`${a}×${a}-${a}×${a}×3.14÷4`,a:A,
+    s:['觀念：剩下的面積 = 正方形面積 − 四分之一圓面積',`正方形面積：${a}×${a} = ${a*a} 平方公分`,`四分之一圓的半徑是邊長 ${a} 公分：${a}×${a}×3.14÷4 = ${Q} 平方公分`,`剩下面積：${a*a}−${Q} = ${A} 平方公分`]}},
+  ()=>{const d=ri(4,10)*10,n=ri(5,30),C=r2(d*3.14),T=r2(d*3.14*n),A=r2(d*3.14*n/100);return{q:`腳踏車輪子的直徑是 ${d} 公分，輪子滾了 ${n} 圈，腳踏車前進了多少公尺？（圓周率用 3.14）`,u:'公尺',f:`${d}×3.14×${n}÷100`,a:A,
+    s:['觀念：輪子滾一圈，前進的距離就是一個圓周長',`一圈：${d}×3.14 = ${C} 公分`,`${n} 圈：${C}×${n} = ${T} 公分`,`公分換公尺 ÷100：${T}÷100 = ${A} 公尺`]}},
+  ()=>{const b=ri(4,7)*10,a=b+ri(1,4)*10,t=ri(3,12),D=(a-b)*t;return{q:`哥哥在弟弟後面 ${D} 公尺，哥哥每分跑 ${a} 公尺，弟弟每分跑 ${b} 公尺，哥哥幾分鐘後追上弟弟？`,u:'分鐘',f:`${D}÷(${a}-${b})`,a:t,
+    s:['觀念：追趕時，每分鐘拉近的距離 = 兩人速率的差',`每分鐘拉近：${a}−${b} = ${a-b} 公尺`,`要拉近 ${D} 公尺：${D}÷${a-b} = ${t} 分鐘`]}},
+  ()=>{const x=ri(2,30)*5,A=r2(x*3.6);return{q:`${x} 公尺/秒 = 多少公里/時？`,u:'公里/時',f:`${x}×3600÷1000`,a:A,
+    s:['觀念：1 小時 = 3600 秒，1 公里 = 1000 公尺',`每秒 ${x} 公尺，每小時就是 ${x}×3600 = ${x*3600} 公尺`,`公尺換公里 ÷1000：${x*3600}÷1000 = ${A} 公里/時`]}},
+];
+let mQ=null,mDone=false;const mBag=[],mBagH=[];
+function openYeti(){
+  mode='monster';keys.l=keys.r=false;
+  const hard=S.stars>=300,G=hard?MGEN_HARD:MGEN,bag=hard?mBagH:mBag;
+  if(!bag.length)bag.push(...G.map((_,i)=>i).sort(()=>Math.random()-.5));
+  mQ=G[bag.pop()]();mDone=false;$('mTag').textContent=hard?'雪怪挑戰｜進階題，要算出答案':'雪怪挑戰｜要算出答案';
+  setFr($('mText'),mQ.q);$('mUnit').textContent=mQ.u;$('mAns').value='';$('mFb').className='fb';
+  $('mBtn').style.display='block';$('mGo').style.display='none';$('mAns').disabled=false;
+  $('mOv').classList.add('show');setTimeout(()=>$('mAns').focus({preventScroll:true}),60);
+}
+$('mForm').addEventListener('submit',e=>{
+  e.preventDefault();if(mDone)return;
+  const raw=$('mAns').value.trim().replace(/[，,]/g,'').replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  if(raw===''||isNaN(+raw)){$('mFb').className='fb show no';$('mFb').textContent='請輸入數字答案';return}
+  mDone=true;$('mAns').disabled=true;
+  const ok=Math.abs(+raw-mQ.a)<0.011,fb=$('mFb');
+  if(ok){S.stars+=2;S.magnet=5;fb.className='fb show good';fb.innerHTML='答對了，打敗雪怪！星星 +2，還會自動吸附近的星星 5 秒<small></small>';beep(784,.12,'triangle');setTimeout(()=>beep(1046,.2,'triangle'),110)}
+  else{S.hearts=Math.max(0,S.hearts-1);fb.className='fb show no';
+    fb.innerHTML='答錯了，扣一顆愛心。正確答案是 <b class="ans"></b><div class="detail"><div class="dt">詳解</div><ol class="steps"></ol><div><span>列式</span><p class="mf"></p></div><div><span>你的答案</span><p class="my"></p></div></div>';
+    fb.querySelector('.ans').textContent=`${mQ.a} ${mQ.u}`;
+    const ol=fb.querySelector('.steps');for(const st of (mQ.s||[])){const li=document.createElement('li');setFr(li,st);ol.appendChild(li)}
+    setFr(fb.querySelector('.mf'),`${mQ.f} = ${mQ.a}`);fb.querySelector('.my').textContent=`${raw} ${mQ.u}`;
+    beep(200,.25,'square',.08)}
+  if(ok)setFr(fb.querySelector('small'),`列式：${mQ.f} = ${mQ.a}`);
+  updHud();
+  $('mBtn').style.display='none';$('mGo').textContent=S.hearts<=0?'愛心用完了，看成績':'繼續比賽';$('mGo').style.display='block';$('mGo').focus({preventScroll:true});
+});
+$('mGo').onclick=()=>{$('mOv').classList.remove('show');if(S.hearts<=0){gameOver();return}mode='play';last=performance.now()};
+
 $('qGo').onclick=()=>{
-  $('qOv').classList.remove('show');S.qt=0;mode='play';last=performance.now();
+  $('qOv').classList.remove('show');S.qt=0;
+  if(S.hearts<=0){gameOver();return}
+  mode='play';last=performance.now();
   if(S.lastWrong){S.boost=10;floatText(S.x,carY()-20,'加速！','#ff8a7a');beep(300,.4,'sawtooth',.08)}
 };
 
@@ -741,7 +880,7 @@ function start(){
   if(!units.length){units=[0,1,2,3];[0,1,2,3].forEach(i=>$('u'+i).checked=true)}
   try{localStorage.setItem('mathrace-units',units.join(','))}catch(e){}
   newGame();S.x=W/2;qIdx=0;for(const k in bags)delete bags[k];
-  ['startOv','overOv','pauseOv','qOv','lbOv'].forEach(id=>$(id).classList.remove('show'));
+  ['startOv','overOv','pauseOv','qOv','lbOv','mOv'].forEach(id=>$(id).classList.remove('show'));
   mode='play';last=performance.now();beep(523,.1);setTimeout(()=>beep(784,.15),120);
 }
 function gameOver(){
@@ -774,16 +913,17 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')keys.l=false;if(k==='ArrowRight'||k==='d'||k==='D')keys.r=false});
 
-// 觸控拖曳
-cv.addEventListener('pointerdown',e=>{if(mode==='play'){touchX=e.clientX;cv.setPointerCapture(e.pointerId)}});
-cv.addEventListener('pointermove',e=>{if(touchX!=null)touchX=e.clientX});
-const endT=()=>touchX=null;cv.addEventListener('pointerup',endT);cv.addEventListener('pointercancel',endT);
+// 只用按鈕操作（不支援拖曳）
+
+
+
 // 按鈕
 function doJump(){if(mode!=='play'||!S||S.jump>0||S.jcd>0)return;S.jump=.75;beep(440,.12,'triangle');setTimeout(()=>beep(660,.12,'triangle'),80)}
 for(const b of[$('jL'),$('jR')]){b.addEventListener('pointerdown',e=>{e.preventDefault();doJump();b.classList.add('on')});const up=()=>b.classList.remove('on');b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
+let lastTap=0;
 for(const[id,k]of[['lBtn','l'],['rBtn','r']]){
   const b=$(id);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.classList.add('on');b.setPointerCapture(e.pointerId)});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();const now=performance.now();if(now-lastTap<300){doJump();lastTap=0}else lastTap=now;keys[k]=true;b.classList.add('on');b.setPointerCapture(e.pointerId)});
   const up=()=>{keys[k]=false;b.classList.remove('on')};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('contextmenu',e=>e.preventDefault());
